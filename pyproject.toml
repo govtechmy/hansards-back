@@ -1,0 +1,17 @@
+[project]
+name = "hansards-back"
+version = "1.0"
+dependencies = [
+    "django",
+    "pandas",
+    "redis",
+    "gunicorn",
+    "pydantic",
+    "pydantic-settings",
+    "dj_database_url",
+    "psycopg2-binary",
+    "djangorestframework",
+]
+
+[project.optional-dependencies]
+dev = ["pytest", "jupyter", "locust", "pre-commit", "black", "django-extensions", "ipython"]

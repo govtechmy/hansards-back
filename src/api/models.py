@@ -1,0 +1,38 @@
+from django.db import models
+
+
+class ParliamentaryCycle(models.Model):
+    """Model for metadata of parliament session segments."""
+
+    HOUSE_TYPES = [
+        (0, "DEWAN RAKYAT"),  # house of commons
+        (1, "DEWAN NEGARA"),  # senate
+    ]
+    cycle_id = models.AutoField(primary_key=True)
+    start_date = models.DateField()
+    end_date = models.DateField()
+    house = models.IntegerField(choices=HOUSE_TYPES)
+    term = models.IntegerField()
+    session = models.IntegerField()
+    meeting = models.IntegerField()
+
+    class Meta:
+        db_table = "parliamentary_cycle"
+
+
+class Sitting(models.Model):
+    """Model for a sitting of parliament."""
+
+    sitting_id = models.AutoField(primary_key=True)
+    cycle = models.ForeignKey(ParliamentaryCycle, on_delete=models.CASCADE)
+    date = models.DateField()
+    volume = models.IntegerField()
+    filename = models.CharField(max_length=255)
+    has_dataset = models.BooleanField(default=False)
+    is_final = models.BooleanField(default=False)
+    download_count = models.IntegerField(default=0)
+    view_count = models.IntegerField(default=0)
+    cite_count = models.IntegerField(default=0)
+
+    class Meta:
+        db_table = "sitting"
