@@ -12,6 +12,7 @@ https://docs.djangoproject.com/en/4.2/ref/settings/
 import os
 import dj_database_url
 from pathlib import Path
+
 from pydantic_settings import BaseSettings
 from pydantic import (
     PostgresDsn,
@@ -28,6 +29,9 @@ class SettingsFromEnvironment(BaseSettings):
 
     DATABASE_URL: PostgresDsn
     DEBUG: bool = False
+    SECRET_KEY: str
+    ALLOWED_HOSTS: list
+    ELASTICACHE_ENDPOINT: str
 
     class Config:
         """Defines configuration for pydantic environment loading"""
@@ -43,12 +47,12 @@ os.environ["DATABASE_URL"] = str(config.DATABASE_URL)
 # See https://docs.djangoproject.com/en/4.2/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = "django-insecure-#*#pvir=b$p27n9-lt+#zwz#n#2nyj=_zwv@sod67x03=u7-t0"
+SECRET_KEY = config.SECRET_KEY
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+DEBUG = config.DEBUG
 
-ALLOWED_HOSTS = []
+ALLOWED_HOSTS = config.ALLOWED_HOSTS
 
 
 # Application definition
@@ -65,6 +69,7 @@ INSTALLED_APPS = [
 ]
 
 MIDDLEWARE = [
+    "hansards.middleware.HealthCheckMiddleware",
     "django.middleware.security.SecurityMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
@@ -99,6 +104,21 @@ WSGI_APPLICATION = "hansards.wsgi.application"
 # https://docs.djangoproject.com/en/4.2/ref/settings/#databases
 
 DATABASES = {"default": dj_database_url.config(conn_max_age=600)}
+
+# Caching
+CACHE_LOCATION = f"redis://{config.ELASTICACHE_ENDPOINT}/0"
+CACHES = {
+    "default": {
+        "BACKEND": "django_redis.cache.RedisCache",
+        "LOCATION": CACHE_LOCATION,
+        "OPTIONS": {
+            "CLIENT_CLASS": "django_redis.client.DefaultClient",
+        },
+    }
+}
+# Use the redis as Session storage as well.
+SESSION_ENGINE = "django.contrib.sessions.backends.cache"
+SESSION_CACHE_ALIAS = "default"
 
 # Password validation
 # https://docs.djangoproject.com/en/4.2/ref/settings/#auth-password-validators
