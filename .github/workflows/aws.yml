@@ -32,7 +32,7 @@ on:
 
 env:
   AWS_REGION: ap-southeast-1
-  ECR_REPOSITORY: ${{ secrets.MY_ECR_REPOSITORY }}
+  ECR_REPOSITORY: hansards
   ECS_SERVICE: HansardsECSStagingService
   ECS_CLUSTER: HansardStagingCluster
   ECS_TASK_DEFINITION: .github/workflows/task.json
