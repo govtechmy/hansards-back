@@ -32,7 +32,7 @@ class SettingsFromEnvironment(BaseSettings):
     SECRET_KEY: str
     ALLOWED_HOSTS: list
     ELASTICACHE_ENDPOINT: str
-    CRSF_TRUSTED_ORIGINS: list
+    CSRF_TRUSTED_ORIGINS: list
 
     class Config:
         """Defines configuration for pydantic environment loading"""
@@ -54,7 +54,7 @@ SECRET_KEY = config.SECRET_KEY
 DEBUG = config.DEBUG
 
 ALLOWED_HOSTS = config.ALLOWED_HOSTS
-CRSF_TRUSTED_ORIGINS = config.CRSF_TRUSTED_ORIGINS
+CSRF_TRUSTED_ORIGINS = config.CSRF_TRUSTED_ORIGINS
 
 # Application definition
 
