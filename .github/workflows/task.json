@@ -2,7 +2,7 @@
     "containerDefinitions": [
         {
             "name": "HansardsContainer",
-            "image": "761623003862.dkr.ecr.ap-southeast-1.amazonaws.com/hansards:latest",
+            "image": "hansards",
             "cpu": 0,
             "portMappings": [
                 {
@@ -65,8 +65,8 @@
         }
     ],
     "family": "HansardsTaskDefinition",
-    "taskRoleArn": "arn:aws:iam::761623003862:role/HansardsECSTaskExecutionRole",
-    "executionRoleArn": "arn:aws:iam::761623003862:role/ecsTaskExecutionRole",
+    "taskRoleArn": "HansardsECSTaskExecutionRole",
+    "executionRoleArn": "ecsTaskExecutionRole",
     "networkMode": "awsvpc",
     "volumes": [],
     "placementConstraints": [],
