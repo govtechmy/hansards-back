@@ -32,6 +32,7 @@ class SettingsFromEnvironment(BaseSettings):
     SECRET_KEY: str
     ALLOWED_HOSTS: list
     ELASTICACHE_ENDPOINT: str
+    CRSF_TRUSTED_ORIGINS: list
 
     class Config:
         """Defines configuration for pydantic environment loading"""
@@ -53,7 +54,7 @@ SECRET_KEY = config.SECRET_KEY
 DEBUG = config.DEBUG
 
 ALLOWED_HOSTS = config.ALLOWED_HOSTS
-
+CRSF_TRUSTED_ORIGINS = config.CRSF_TRUSTED_ORIGINS
 
 # Application definition
 
@@ -154,7 +155,7 @@ USE_TZ = True
 # Static files (CSS, JavaScript, Images)
 # https://docs.djangoproject.com/en/4.2/howto/static-files/
 
-STATIC_URL = "static/"
+STATIC_URL = f"https://hansards-static.s3-ap-southeast-1.amazonaws.com/"
 
 # Default primary key field type
 # https://docs.djangoproject.com/en/4.2/ref/settings/#default-auto-field
