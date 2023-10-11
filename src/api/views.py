@@ -3,9 +3,76 @@ from django.views import View
 from django.db.models import Min, Max
 from django.utils.decorators import method_decorator
 from django.views.decorators.cache import cache_page
+from django.contrib.postgres.search import (
+    SearchVector,
+    SearchQuery,
+    SearchRank,
+    SearchHeadline,
+)
+from django.db.models import Q
+from django.views.generic import ListView
 
-from .models import Sitting, ParliamentaryCycle
+from .models import Sitting, ParliamentaryCycle, Speech
 from .serializers import SittingSerializer
+
+WINDOW_CHAR_SIZE = 120
+
+
+def trim_indices_around_keyword(text, keyword, window_size):
+    # Find the index of the keyword in the text (case-insensitive)
+    keyword_lower = keyword.lower()
+    keyword_index = text.lower().find(keyword_lower)
+
+    if keyword_index == -1:
+        # Keyword not found in the text, return None
+        return None
+
+    # Calculate the start and end indices for the trimmed portion
+    start_index = max(0, keyword_index - window_size)
+    end_index = min(len(text), keyword_index + len(keyword) + window_size)
+
+    return start_index, end_index, keyword_index
+
+
+class SearchResultsList(View):
+    def get(self, request):
+        query = request.GET.get("q")
+        window_size = int(request.GET.get("window_size", WINDOW_CHAR_SIZE))
+        speeches = Speech.objects.filter(speech__search=query)[
+            :20
+        ]  # limit to 20 results
+        results = []
+        for speech in speeches:
+            start_index, end_index, keyword_index = trim_indices_around_keyword(
+                speech.speech, query, window_size
+            )
+            # trim excerpt for display
+            end_ellipsis, start_ellipsis = "...", "..."
+            start_offset = 3
+            if len(speech.speech) - keyword_index < window_size:
+                # keyword towards the end of excerpt
+                end_ellipsis = ""
+            if keyword_index < window_size:
+                # keyword in front of excerpt
+                start_offset = 0
+                start_ellipsis = ""
+            trimmed_text = (
+                start_ellipsis + speech.speech[start_index:end_index] + end_ellipsis
+            )
+            highlight_start = keyword_index - start_index + start_offset
+            highlight_end = highlight_start + len(query)
+            results.append(
+                {
+                    "id": speech.speech_id,
+                    "speaker": speech.speaker,
+                    "speech": speech.speech,
+                    "trimmed_speech": trimmed_text,
+                    "sitting": speech.sitting,
+                    "highlight_start": highlight_start,
+                    "highlight_end": highlight_end,
+                }
+            )
+        return JsonResponse({"results": results})
 
 
 class CatalogueView(View):
@@ -78,18 +145,23 @@ class CatalogueView(View):
                 "end_date": session["end_date"],
             }
 
+        meetings = cycles.values("term", "session", "meeting").annotate(
+            start_date=Min("start_date"),
+            end_date=Max("end_date"),
+        )
+        for meeting in meetings:
+            cycle_map[meeting["term"]][meeting["session"]][meeting["meeting"]] = {
+                "start_date": meeting["start_date"],
+                "end_date": meeting["end_date"],
+                "sitting_list": [],
+            }
+
         data = {"catalogue_list": cycle_map, "total_count": sittings.count()}
+
         for sitting in sittings:
             term = sitting.cycle.term
             session = sitting.cycle.session
             meeting = sitting.cycle.meeting
-
-            if meeting not in data["catalogue_list"][term][session]:
-                data["catalogue_list"][term][session][meeting] = {
-                    "start_date": sitting.cycle.start_date.strftime("%Y-%m-%d"),
-                    "end_date": sitting.cycle.end_date.strftime("%Y-%m-%d"),
-                    "sitting_list": [],
-                }
 
             data["catalogue_list"][term][session][meeting]["sitting_list"].append(
                 SittingSerializer(sitting).data

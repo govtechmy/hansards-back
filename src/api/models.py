@@ -36,3 +36,21 @@ class Sitting(models.Model):
 
     class Meta:
         db_table = "sitting"
+
+
+class Speech(models.Model):
+    """Model for speeches made in parliament."""
+
+    speech_id = models.AutoField(primary_key=True)
+    # sitting = models.ForeignKey(Sitting, on_delete=models.CASCADE)
+    index = models.IntegerField()
+    sitting = models.DateField()
+    speaker = models.CharField(max_length=255, null=True)
+    timestamp = models.CharField(max_length=10)  # should this be a datetime? or 1000
+    speech = models.TextField(null=True)
+    level_1 = models.TextField(null=True)
+    level_2 = models.TextField(null=True)
+    level_3 = models.TextField(null=True)
+
+    class Meta:
+        db_table = "speech"
