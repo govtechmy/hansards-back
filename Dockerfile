@@ -15,9 +15,6 @@ RUN pip install -r requirements.txt
 # copying the whole django application
 COPY src/ .
 
-# run migrations
-RUN python manage.py migrate
-
 # exposing our django port: 8000
 EXPOSE 8000
 

@@ -1,4 +1,4 @@
-from django.http import JsonResponse, HttpResponse
+from django.http import HttpResponseNotFound, JsonResponse, HttpResponse
 from django.views import View
 from django.db.models import Min, Max
 from django.utils.decorators import method_decorator
@@ -40,7 +40,10 @@ class HansardView(View):
     """
 
     def get(self, request, sitting_id):
-        sitting = Sitting.objects.get(sitting_id=sitting_id)
+        try:
+            sitting = Sitting.objects.get(sitting_id=sitting_id)
+        except Sitting.DoesNotExist:
+            return HttpResponseNotFound("Sitting ID does not exist.")
         # optional param for column type
         column_type = request.GET.get("column_type", "j")
         data = {
@@ -60,6 +63,8 @@ class SearchResultsList(View):
         window_size = int(request.GET.get("window_size", WINDOW_CHAR_SIZE))
 
         speeches = Speech.objects.filter(speech_vector=query)[:20]
+        if not speeches:
+            return HttpResponseNotFound("No speeches found with the given query.")
 
         # search_vector = SearchVector("speech")
         # search_query = SearchQuery(query)
