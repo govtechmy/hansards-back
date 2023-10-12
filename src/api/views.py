@@ -34,15 +34,53 @@ def trim_indices_around_keyword(text, keyword, window_size):
     return start_index, end_index, keyword_index
 
 
+class HansardView(View):
+    """
+    Return speeches and metadata for a single sitting.
+    """
+
+    def get(self, request, sitting_id):
+        sitting = Sitting.objects.get(sitting_id=sitting_id)
+        # optional param for column type
+        column_type = request.GET.get("column_type", "j")
+        data = {
+            "meta": SittingSerializer(sitting).data,
+            "speeches": sitting.speech_data,
+        }
+        return JsonResponse(data)
+
+
 class SearchResultsList(View):
+    """
+    Keyword search API endpoint that returns matching speeches based on query parameters.
+    """
+
     def get(self, request):
         query = request.GET.get("q")
         window_size = int(request.GET.get("window_size", WINDOW_CHAR_SIZE))
-        speeches = Speech.objects.filter(speech__search=query)[
-            :20
-        ]  # limit to 20 results
+
+        speeches = Speech.objects.filter(speech_vector=query)[:20]
+
+        # search_vector = SearchVector("speech")
+        # search_query = SearchQuery(query)
+        #
+        # search_headline = SearchHeadline("speech", search_query)
+        # speeches = (
+        #     Speech.objects.annotate(
+        #         search=search_vector, rank=SearchRank(search_vector, search_query)
+        #     )
+        #     .annotate(headline=search_headline)
+        #     .filter(search=search_query)
+        #     .order_by("-rank")[:20]
+        # )
+
+        # speeches = Speech.objects.filter(speech__search=query)[
+        #     :20
+        # ]  # limit to 20 results
         results = []
         for speech in speeches:
+            if speech.speech is None:
+                continue
             start_index, end_index, keyword_index = trim_indices_around_keyword(
                 speech.speech, query, window_size
             )
@@ -65,7 +103,7 @@ class SearchResultsList(View):
                 {
                     "id": speech.speech_id,
                     "speaker": speech.speaker,
-                    "speech": speech.speech,
+                    # "speech": speech.speech,
                     "trimmed_speech": trimmed_text,
                     "sitting": speech.sitting,
                     "highlight_start": highlight_start,
@@ -77,7 +115,7 @@ class SearchResultsList(View):
 
 class CatalogueView(View):
     """
-    API endpoint that returns a list of sittings based on query parameters.
+    API endpoint that returns a list of sittings by house.
     """
 
     @method_decorator(cache_page(60 * 60 * 2))

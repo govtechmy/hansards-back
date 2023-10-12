@@ -1,4 +1,6 @@
 from django.db import models
+from django.contrib.postgres.search import SearchVectorField
+from django.contrib.postgres.indexes import GinIndex
 
 
 class ParliamentaryCycle(models.Model):
@@ -33,6 +35,7 @@ class Sitting(models.Model):
     download_count = models.IntegerField(default=0)
     view_count = models.IntegerField(default=0)
     cite_count = models.IntegerField(default=0)
+    speech_data = models.TextField(null=True)  # TODO: remove null=True
 
     class Meta:
         db_table = "sitting"
@@ -48,9 +51,13 @@ class Speech(models.Model):
     speaker = models.CharField(max_length=255, null=True)
     timestamp = models.CharField(max_length=10)  # should this be a datetime? or 1000
     speech = models.TextField(null=True)
+    speech_vector = SearchVectorField(null=True)
     level_1 = models.TextField(null=True)
     level_2 = models.TextField(null=True)
     level_3 = models.TextField(null=True)
 
     class Meta:
         db_table = "speech"
+        indexes = [
+            GinIndex(fields=["speech_vector"]),
+        ]

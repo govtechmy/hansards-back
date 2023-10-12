@@ -17,4 +17,4 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = ["pytest", "jupyter", "locust", "pre-commit", "black", "ipython"]
+dev = ["pytest", "jupyter", "pyarrow", "locust", "pre-commit", "black", "ipython"]
