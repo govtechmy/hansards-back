@@ -7,7 +7,6 @@ class SittingSerializer(serializers.ModelSerializer):
         model = Sitting
         fields = [
             "date",
-            "volume",
             "filename",
             "download_count",
             "view_count",

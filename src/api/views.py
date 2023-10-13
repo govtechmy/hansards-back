@@ -12,13 +12,18 @@ from django.contrib.postgres.search import (
 from django.db.models import Q
 from django.views.generic import ListView
 
+from rest_framework.views import APIView
+from rest_framework.response import Response
+
+import datetime
+
 from .models import Sitting, ParliamentaryCycle, Speech
 from .serializers import SittingSerializer
 
 WINDOW_CHAR_SIZE = 120
 
 
-def trim_indices_around_keyword(text, keyword, window_size):
+def trim_indices_around_keyword(text: str, keyword: str, window_size: int) -> tuple:
     # Find the index of the keyword in the text (case-insensitive)
     keyword_lower = keyword.lower()
     keyword_index = text.lower().find(keyword_lower)
@@ -34,18 +39,31 @@ def trim_indices_around_keyword(text, keyword, window_size):
     return start_index, end_index, keyword_index
 
 
-class HansardView(View):
+class HansardView(APIView):
     """
     Return speeches and metadata for a single sitting.
     """
 
-    def get(self, request, sitting_id):
+    def get(self, request) -> JsonResponse:
+        house = request.query_params.get("house")
+        house_int = ParliamentaryCycle.get_integer_value(house)
+        if house_int is None:
+            return HttpResponseNotFound("House does not exist.")
+
+        date = request.query_params.get("date")
         try:
-            sitting = Sitting.objects.get(sitting_id=sitting_id)
+            date_dt = datetime.datetime.strptime(date, "%Y-%m-%d")
+        except ValueError:
+            return HttpResponseNotFound(
+                "Invalid date format. Date should be in YYYY-MM-DD format."
+            )
+
+        try:
+            sitting = Sitting.objects.get(date=date_dt, cycle__house=house_int)
         except Sitting.DoesNotExist:
             return HttpResponseNotFound("Sitting ID does not exist.")
-        # optional param for column type
-        column_type = request.GET.get("column_type", "j")
+
+        print(len(sitting.speech_data))
         data = {
             "meta": SittingSerializer(sitting).data,
             "speeches": sitting.speech_data,
@@ -53,16 +71,16 @@ class HansardView(View):
         return JsonResponse(data)
 
 
-class SearchResultsList(View):
+class SearchResultsList(APIView):
     """
     Keyword search API endpoint that returns matching speeches based on query parameters.
     """
 
-    def get(self, request):
-        query = request.GET.get("q")
+    def get(self, request) -> JsonResponse:
+        query = request.query_params.get("q")
         window_size = int(request.GET.get("window_size", WINDOW_CHAR_SIZE))
 
-        speeches = Speech.objects.filter(speech_vector=query)[:20]
+        speeches = Speech.objects.filter(speech_vector=query)
         if not speeches:
             return HttpResponseNotFound("No speeches found with the given query.")
 
@@ -124,7 +142,7 @@ class CatalogueView(View):
     """
 
     @method_decorator(cache_page(60 * 60 * 2))
-    def get(self, request):
+    def get(self, request) -> JsonResponse:
         """
         Returns a JSON response containing a list of sittings based on query parameters.
 
@@ -160,13 +178,17 @@ class CatalogueView(View):
         }
         """
         # get query parameters, default DR
-        sitting_type = request.GET.get("house", 0)
+        house_type = request.GET.get("house", "dewan-rakyat")
 
         # filter Sitting model based on query parameters
-        sittings = Sitting.objects.filter(cycle__house=sitting_type)
+        sittings = Sitting.objects.filter(
+            cycle__house=ParliamentaryCycle.get_integer_value(house_type)
+        )
 
         # build nested term -> session -> meeting structure
-        cycles = ParliamentaryCycle.objects.filter(house=sitting_type)
+        cycles = ParliamentaryCycle.objects.filter(
+            house=ParliamentaryCycle.get_integer_value(house_type)
+        )
         terms = cycles.values("term").annotate(
             start_date=Min("start_date"),
             end_date=Max("end_date"),

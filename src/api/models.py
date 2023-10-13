@@ -3,20 +3,26 @@ from django.contrib.postgres.search import SearchVectorField
 from django.contrib.postgres.indexes import GinIndex
 
 
+HOUSE_TYPES = {
+    "dewan-rakyat": 0,
+    "dewan-negara": 1,
+}
+
+
 class ParliamentaryCycle(models.Model):
     """Model for metadata of parliament session segments."""
 
-    HOUSE_TYPES = [
-        (0, "DEWAN RAKYAT"),  # house of commons
-        (1, "DEWAN NEGARA"),  # senate
-    ]
     cycle_id = models.AutoField(primary_key=True)
     start_date = models.DateField()
     end_date = models.DateField()
-    house = models.IntegerField(choices=HOUSE_TYPES)
+    house = models.IntegerField(choices=list(HOUSE_TYPES.items()))
     term = models.IntegerField()
     session = models.IntegerField()
     meeting = models.IntegerField()
+
+    @classmethod
+    def get_integer_value(cls, string_name: str) -> int:
+        return HOUSE_TYPES.get(string_name, None)
 
     class Meta:
         db_table = "parliamentary_cycle"
@@ -28,7 +34,6 @@ class Sitting(models.Model):
     sitting_id = models.AutoField(primary_key=True)
     cycle = models.ForeignKey(ParliamentaryCycle, on_delete=models.CASCADE)
     date = models.DateField()
-    volume = models.IntegerField()
     filename = models.CharField(max_length=255)
     has_dataset = models.BooleanField(default=False)
     is_final = models.BooleanField(default=False)
@@ -45,9 +50,8 @@ class Speech(models.Model):
     """Model for speeches made in parliament."""
 
     speech_id = models.AutoField(primary_key=True)
-    # sitting = models.ForeignKey(Sitting, on_delete=models.CASCADE)
+    sitting = models.ForeignKey(Sitting, on_delete=models.CASCADE)
     index = models.IntegerField()
-    sitting = models.DateField()
     speaker = models.CharField(max_length=255, null=True)
     timestamp = models.CharField(max_length=10)  # should this be a datetime? or 1000
     speech = models.TextField(null=True)
