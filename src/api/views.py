@@ -80,7 +80,7 @@ class SearchResultsList(APIView):
         query = request.query_params.get("q")
         window_size = int(request.GET.get("window_size", WINDOW_CHAR_SIZE))
 
-        speeches = Speech.objects.filter(speech_vector=query)
+        speeches = Speech.objects.filter(speech_vector=query)[:50]
         if not speeches:
             return HttpResponseNotFound("No speeches found with the given query.")
 
@@ -128,7 +128,7 @@ class SearchResultsList(APIView):
                     "speaker": speech.speaker,
                     # "speech": speech.speech,
                     "trimmed_speech": trimmed_text,
-                    "sitting": speech.sitting,
+                    "sitting": speech.sitting.sitting_id,
                     "highlight_start": highlight_start,
                     "highlight_end": highlight_end,
                 }
