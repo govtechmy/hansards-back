@@ -1,42 +1,25 @@
-from django.http import HttpResponseNotFound, JsonResponse, HttpResponse
+from django.http import (
+    HttpResponseNotFound,
+    HttpResponseBadRequest,
+    JsonResponse,
+)
 from django.views import View
-from django.db.models import Min, Max
+from django.db.models import Min, Max, Count
 from django.utils.decorators import method_decorator
 from django.views.decorators.cache import cache_page
-from django.contrib.postgres.search import (
-    SearchVector,
-    SearchQuery,
-    SearchRank,
-    SearchHeadline,
-)
-from django.db.models import Q
-from django.views.generic import ListView
+from django.core.paginator import Paginator, EmptyPage
+from django.contrib.postgres.search import SearchHeadline
 
 from rest_framework.views import APIView
-from rest_framework.response import Response
 
 import datetime
+import pandas as pd
 
 from .models import Sitting, ParliamentaryCycle, Speech
 from .serializers import SittingSerializer
 
 WINDOW_CHAR_SIZE = 120
-
-
-def trim_indices_around_keyword(text: str, keyword: str, window_size: int) -> tuple:
-    # Find the index of the keyword in the text (case-insensitive)
-    keyword_lower = keyword.lower()
-    keyword_index = text.lower().find(keyword_lower)
-
-    if keyword_index == -1:
-        # Keyword not found in the text, return None
-        return None
-
-    # Calculate the start and end indices for the trimmed portion
-    start_index = max(0, keyword_index - window_size)
-    end_index = min(len(text), keyword_index + len(keyword) + window_size)
-
-    return start_index, end_index, keyword_index
+DEFAULT_PAGE_SIZE = 9
 
 
 class HansardView(APIView):
@@ -48,13 +31,13 @@ class HansardView(APIView):
         house = request.query_params.get("house")
         house_int = ParliamentaryCycle.get_integer_value(house)
         if house_int is None:
-            return HttpResponseNotFound("House does not exist.")
+            return HttpResponseBadRequest("House type not valid.")
 
         date = request.query_params.get("date")
         try:
             date_dt = datetime.datetime.strptime(date, "%Y-%m-%d")
         except ValueError:
-            return HttpResponseNotFound(
+            return HttpResponseBadRequest(
                 "Invalid date format. Date should be in YYYY-MM-DD format."
             )
 
@@ -63,7 +46,6 @@ class HansardView(APIView):
         except Sitting.DoesNotExist:
             return HttpResponseNotFound("Sitting ID does not exist.")
 
-        print(len(sitting.speech_data))
         data = {
             "meta": SittingSerializer(sitting).data,
             "speeches": sitting.speech_data,
@@ -71,69 +53,132 @@ class HansardView(APIView):
         return JsonResponse(data)
 
 
-class SearchResultsList(APIView):
+def handle_search_params(request):
+    query = request.query_params.get("q")
+    if not query:
+        return HttpResponseBadRequest("Missing required parameter 'q'.")
+    else:
+        query = query.lower().strip()
+    window_size = int(request.query_params.get("window_size", WINDOW_CHAR_SIZE))
+    house = request.query_params.get("house", "dewan-rakyat")
+    house_int = ParliamentaryCycle.get_integer_value(house)
+    return query, window_size, house_int
+
+
+class SearchPlotView(APIView):
     """
-    Keyword search API endpoint that returns matching speeches based on query parameters.
+    Keyword search that returns the frequency of a keyword based on date range.
     """
 
-    def get(self, request) -> JsonResponse:
-        query = request.query_params.get("q")
-        window_size = int(request.GET.get("window_size", WINDOW_CHAR_SIZE))
+    @method_decorator(cache_page(60 * 60 * 2))
+    def get(self, request):
+        query, _, house_int = handle_search_params(request)
 
-        speeches = Speech.objects.filter(speech_vector=query)[:50]
+        speeches = (
+            Speech.objects.filter(speech_vector=query)
+            .filter(sitting__cycle__house=house_int)
+            .values("sitting__date")
+            .annotate(count=Count("speech_id"))
+            .order_by("sitting__date")
+        )
         if not speeches:
             return HttpResponseNotFound("No speeches found with the given query.")
 
-        # search_vector = SearchVector("speech")
-        # search_query = SearchQuery(query)
-        #
-        # search_headline = SearchHeadline("speech", search_query)
-        # speeches = (
-        #     Speech.objects.annotate(
-        #         search=search_vector, rank=SearchRank(search_vector, search_query)
-        #     )
-        #     .annotate(headline=search_headline)
-        #     .filter(search=search_query)
-        #     .order_by("-rank")[:20]
-        # )
+        chart_data = {"date": [], "freq": []}
+        for row in speeches:
+            chart_data["date"].append(row["sitting__date"])  # sitting__date year_month
+            chart_data["freq"].append(row["count"])
 
-        # speeches = Speech.objects.filter(speech__search=query)[
-        #     :20
-        # ]  # limit to 20 results
-        results = []
-        for speech in speeches:
-            if speech.speech is None:
+        dfc = pd.DataFrame(chart_data)
+        dfc["date"] = pd.to_datetime(dfc.date)
+        # # fill missing dates
+        dfc = dfc.set_index("date").resample("D").asfreq()
+        dfc = dfc.fillna(0).astype(int).reset_index()
+        dfc["date"] = dfc.date.dt.strftime("%Y-%m-%d")
+        res = {
+            "chart_data": dfc.to_dict(orient="list"),
+            "total": int(dfc["freq"].sum()),
+        }
+        return JsonResponse(res)
+
+
+class SearchResultsList(APIView):
+    """
+    Keyword search API endpoint that returns matching speeches based on query parameters.
+    Sorted by recency.
+    """
+
+    @method_decorator(cache_page(60 * 60 * 2))
+    def get(self, request) -> JsonResponse:
+        query, window_size, house_int = handle_search_params(request)
+        search_headline = SearchHeadline(
+            "speech",
+            query,
+            start_sel="==",
+            stop_sel="==",
+            min_words=window_size - 10,
+            max_words=window_size,
+        )
+        queryset = (
+            Speech.objects.filter(sitting__cycle__house=house_int)
+            .filter(speech_vector=query)
+            .annotate(headline=search_headline)
+            .order_by("-sitting__date")
+            # .prefetch_related("sitting")
+            .values(
+                "speech_id",
+                "speaker",
+                "speech",
+                "timestamp",
+                "sitting__date",
+                "sitting__cycle__term",
+                "sitting__cycle__session",
+                "sitting__cycle__meeting",
+                "headline",
+            )
+        )
+        if not queryset:
+            return HttpResponseNotFound("No speeches found with the given query.")
+
+        # paginate the queryset
+        page = request.query_params.get("page")
+        paginator = Paginator(
+            queryset, request.query_params.get("page_size", DEFAULT_PAGE_SIZE)
+        )
+
+        try:
+            results = paginator.page(page)
+        except EmptyPage:
+            results = paginator.page(paginator.num_pages)
+
+        speech_list = []
+        for speech in results:
+            if speech["speech"] is None:
                 continue
-            start_index, end_index, keyword_index = trim_indices_around_keyword(
-                speech.speech, query, window_size
-            )
-            # trim excerpt for display
-            end_ellipsis, start_ellipsis = "...", "..."
-            start_offset = 3
-            if len(speech.speech) - keyword_index < window_size:
-                # keyword towards the end of excerpt
-                end_ellipsis = ""
-            if keyword_index < window_size:
-                # keyword in front of excerpt
-                start_offset = 0
-                start_ellipsis = ""
-            trimmed_text = (
-                start_ellipsis + speech.speech[start_index:end_index] + end_ellipsis
-            )
-            highlight_start = keyword_index - start_index + start_offset
-            highlight_end = highlight_start + len(query)
-            results.append(
+            speech_list.append(
                 {
-                    "id": speech.speech_id,
-                    "speaker": speech.speaker,
+                    "id": speech["speech_id"],
+                    "speaker": speech["speaker"],
                     # "speech": speech.speech,
-                    "trimmed_speech": trimmed_text,
-                    "sitting": speech.sitting.sitting_id,
-                    "highlight_start": highlight_start,
-                    "highlight_end": highlight_end,
+                    "trimmed_speech": speech["headline"],
+                    "sitting": {
+                        "date": speech["sitting__date"],
+                        "term": speech["sitting__cycle__term"],
+                        "session": speech["sitting__cycle__session"],
+                        "meeting": speech["sitting__cycle__meeting"],
+                    },
+                    # "highlight_start": highlight_start,
                 }
             )
-        return JsonResponse({"results": results})
+        res = {
+            "results": speech_list,
+            "count": paginator.count,
+            "next": results.next_page_number() if results.has_next() else None,
+            "previous": results.previous_page_number()
+            if results.has_previous()
+            else None,
+        }
+        return JsonResponse(res)
 
 
 class CatalogueView(View):
@@ -141,7 +186,7 @@ class CatalogueView(View):
     API endpoint that returns a list of sittings by house.
     """
 
-    @method_decorator(cache_page(60 * 60 * 2))
+    @method_decorator(cache_page(60 * 60 * 48))
     def get(self, request) -> JsonResponse:
         """
         Returns a JSON response containing a list of sittings based on query parameters.
