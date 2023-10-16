@@ -3,14 +3,13 @@ from django.contrib.postgres.search import SearchVectorField
 from django.contrib.postgres.indexes import GinIndex
 
 
-HOUSE_TYPES = {
-    "dewan-rakyat": 0,
-    "dewan-negara": 1,
-}
-
-
 class ParliamentaryCycle(models.Model):
     """Model for metadata of parliament session segments."""
+
+    HOUSE_TYPES = {
+        "dewan-rakyat": 0,
+        "dewan-negara": 1,
+    }
 
     cycle_id = models.AutoField(primary_key=True)
     start_date = models.DateField()
@@ -22,7 +21,7 @@ class ParliamentaryCycle(models.Model):
 
     @classmethod
     def get_integer_value(cls, string_name: str) -> int:
-        return HOUSE_TYPES.get(string_name, None)
+        return cls.HOUSE_TYPES.get(string_name, None)
 
     class Meta:
         db_table = "parliamentary_cycle"

@@ -67,13 +67,15 @@ def handle_search_params(request):
 
 class SearchPlotView(APIView):
     """
-    Keyword search that returns the frequency of a keyword based on date range.
+    Keyword search: returns the frequency of a keyword based on date range.
+    Entity search: returns the count of speeches in date range.
     """
 
     @method_decorator(cache_page(60 * 60 * 2))
     def get(self, request):
         query, _, house_int = handle_search_params(request)
 
+        # filter by keyword
         speeches = (
             Speech.objects.filter(speech_vector=query)
             .filter(sitting__cycle__house=house_int)
@@ -81,6 +83,9 @@ class SearchPlotView(APIView):
             .annotate(count=Count("speech_id"))
             .order_by("sitting__date")
         )
+
+        # TODO: filter by entity (MP, state, etc)
+
         if not speeches:
             return HttpResponseNotFound("No speeches found with the given query.")
 
@@ -228,7 +233,7 @@ class CatalogueView(View):
         # filter Sitting model based on query parameters
         sittings = Sitting.objects.filter(
             cycle__house=ParliamentaryCycle.get_integer_value(house_type)
-        )
+        ).order_by("date")
 
         # build nested term -> session -> meeting structure
         cycles = ParliamentaryCycle.objects.filter(
