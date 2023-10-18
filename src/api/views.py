@@ -12,6 +12,7 @@ from django.contrib.postgres.search import SearchHeadline
 
 from rest_framework.views import APIView
 
+import json
 import datetime
 import pandas as pd
 
@@ -48,7 +49,7 @@ class HansardView(APIView):
 
         data = {
             "meta": SittingSerializer(sitting).data,
-            "speeches": sitting.speech_data,
+            "speeches": json.loads(sitting.speech_data),
         }
         return JsonResponse(data)
 
