@@ -1,6 +1,7 @@
 from django.db import models
 from django.contrib.postgres.search import SearchVectorField
 from django.contrib.postgres.indexes import GinIndex
+from django.contrib.postgres.fields import ArrayField
 
 
 class ParliamentaryCycle(models.Model):
@@ -55,6 +56,8 @@ class Speech(models.Model):
     timestamp = models.CharField(max_length=10)  # should this be a datetime? or 1000
     speech = models.TextField(null=True)
     speech_vector = SearchVectorField(null=True)
+    speech_tokens = ArrayField(models.CharField(max_length=50), default=list)
+    length = models.IntegerField(default=0)
     level_1 = models.TextField(null=True)
     level_2 = models.TextField(null=True)
     level_3 = models.TextField(null=True)

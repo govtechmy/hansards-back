@@ -4,7 +4,7 @@ from django.http import (
     JsonResponse,
 )
 from django.views import View
-from django.db.models import Min, Max, Count
+from django.db.models import Min, Max, Count, Sum
 from django.utils.decorators import method_decorator
 from django.views.decorators.cache import cache_page
 from django.core.paginator import Paginator, EmptyPage
@@ -54,16 +54,49 @@ class HansardView(APIView):
         return JsonResponse(data)
 
 
+from django.db.models import Q
+
+
 def handle_search_params(request):
-    query = request.query_params.get("q")
-    if not query:
-        return HttpResponseBadRequest("Missing required parameter 'q'.")
-    else:
-        query = query.lower().strip()
-    window_size = int(request.query_params.get("window_size", WINDOW_CHAR_SIZE))
+    # TODO: cache this
+    max_term = ParliamentaryCycle.objects.aggregate(Max("term"))["term__max"]
+    term_start_date = ParliamentaryCycle.objects.filter(
+        house=0, term=max_term
+    ).aggregate(Min("start_date"))["start_date__min"]
+
+    # get query parameters and create filter object that can be applied to queryset
+    filter_obj = Q()
+
+    # common mandatory filters:
+    # date_start (start of current term), date_end (today), window_size
     house = request.query_params.get("house", "dewan-rakyat")
     house_int = ParliamentaryCycle.get_integer_value(house)
-    return query, window_size, house_int
+    filter_obj &= Q(sitting__cycle__house=house_int)
+    date_start = request.query_params.get("date_start", term_start_date)
+    filter_obj &= Q(sitting__date__gte=date_start)
+    date_end = request.query_params.get("date_end", datetime.date.today())
+    filter_obj &= Q(sitting__date__lte=date_end)
+
+    window_size = int(request.query_params.get("window_size", WINDOW_CHAR_SIZE))
+
+    # common filters: party, sex, age-group, ethnicity, state
+    party = request.query_params.get("party")
+    if party:
+        filter_obj &= Q(author__party=party)
+    # TODO: fill up the rest of the filters
+
+    # if q exists: keyword search (what did who say?)
+    query = request.query_params.get("q")
+    if query:
+        query = query.lower().strip()
+        filter_obj &= Q(speech_vector=query)
+
+    # if MP id exists: specific MP search (who said what?)
+    # mp_id = request.query_params.get("mp_id")
+    # if mp_id:
+    #     filter_obj &= Q(speaker_id=mp_id)
+
+    return filter_obj, window_size, query
 
 
 class SearchPlotView(APIView):
@@ -74,21 +107,27 @@ class SearchPlotView(APIView):
 
     @method_decorator(cache_page(60 * 60 * 2))
     def get(self, request):
-        query, _, house_int = handle_search_params(request)
+        filters, _, query = handle_search_params(request)
 
-        # filter by keyword
-        speeches = (
-            Speech.objects.filter(speech_vector=query)
-            .filter(sitting__cycle__house=house_int)
-            .values("sitting__date")
-            .annotate(count=Count("speech_id"))
-            .order_by("sitting__date")
-        )
-
-        # TODO: filter by entity (MP, state, etc)
+        if query:
+            # filter by keyword - calcuate frequency
+            speeches = (
+                Speech.objects.filter(filters)
+                .values("sitting__date")
+                .annotate(count=Count("speech_id"))
+                .order_by("sitting__date")
+            )
+        else:
+            # filter by entity - calculate sum of words
+            speeches = (
+                Speech.objects.filter(filters)
+                .values("sitting__date")
+                .annotate(count=Sum("length"))
+                .order_by("sitting__date")
+            )
 
         if not speeches:
-            return HttpResponseNotFound("No speeches found with the given query.")
+            return HttpResponseNotFound("No speeches found with the given filters.")
 
         chart_data = {"date": [], "freq": []}
         for row in speeches:
@@ -110,38 +149,38 @@ class SearchPlotView(APIView):
 
 class SearchResultsList(APIView):
     """
-    Keyword search API endpoint that returns matching speeches based on query parameters.
+    Live search API endpoint that returns matching speeches based on query parameters.
+    Keyword search: Query by keyword q
+    Entity search: Query by entity/group
     Sorted by recency.
     """
 
     @method_decorator(cache_page(60 * 60 * 2))
     def get(self, request) -> JsonResponse:
-        query, window_size, house_int = handle_search_params(request)
-        search_headline = SearchHeadline(
-            "speech",
-            query,
-            start_sel="==",
-            stop_sel="==",
-            min_words=window_size - 10,
-            max_words=window_size,
-        )
-        queryset = (
-            Speech.objects.filter(sitting__cycle__house=house_int)
-            .filter(speech_vector=query)
-            .annotate(headline=search_headline)
-            .order_by("-sitting__date")
-            # .prefetch_related("sitting")
-            .values(
-                "speech_id",
-                "speaker",
+        filters, window_size, query = handle_search_params(request)
+
+        queryset = Speech.objects.filter(filters)
+        if query:
+            search_headline = SearchHeadline(
                 "speech",
-                "timestamp",
-                "sitting__date",
-                "sitting__cycle__term",
-                "sitting__cycle__session",
-                "sitting__cycle__meeting",
-                "headline",
+                query,
+                start_sel="==",
+                stop_sel="==",
+                min_words=window_size - 10,
+                max_words=window_size,
             )
+            queryset = queryset.annotate(headline=search_headline)
+
+        queryset = queryset.order_by("-sitting__date").values(
+            "speech_id",
+            "speaker",
+            "speech",
+            "timestamp",
+            "sitting__date",
+            "sitting__cycle__term",
+            "sitting__cycle__session",
+            "sitting__cycle__meeting",
+            "headline",
         )
         if not queryset:
             return HttpResponseNotFound("No speeches found with the given query.")
@@ -165,15 +204,15 @@ class SearchResultsList(APIView):
                 {
                     "id": speech["speech_id"],
                     "speaker": speech["speaker"],
-                    # "speech": speech.speech,
-                    "trimmed_speech": speech["headline"],
+                    "trimmed_speech": speech[
+                        "headline"
+                    ],  # TODO: only for keyword search
                     "sitting": {
                         "date": speech["sitting__date"],
                         "term": speech["sitting__cycle__term"],
                         "session": speech["sitting__cycle__session"],
                         "meeting": speech["sitting__cycle__meeting"],
                     },
-                    # "highlight_start": highlight_start,
                 }
             )
         res = {
