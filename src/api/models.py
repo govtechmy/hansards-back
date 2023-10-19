@@ -56,7 +56,7 @@ class Speech(models.Model):
     timestamp = models.CharField(max_length=10)  # should this be a datetime? or 1000
     speech = models.TextField(null=True)
     speech_vector = SearchVectorField(null=True)
-    speech_tokens = ArrayField(models.CharField(max_length=50), default=list)
+    speech_tokens = ArrayField(models.TextField(), default=list)
     length = models.IntegerField(default=0)
     level_1 = models.TextField(null=True)
     level_2 = models.TextField(null=True)

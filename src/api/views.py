@@ -4,7 +4,7 @@ from django.http import (
     JsonResponse,
 )
 from django.views import View
-from django.db.models import Min, Max, Count, Sum
+from django.db.models import Min, Max, Count, Sum, Func, F
 from django.utils.decorators import method_decorator
 from django.views.decorators.cache import cache_page
 from django.core.paginator import Paginator, EmptyPage
@@ -15,12 +15,14 @@ from rest_framework.views import APIView
 import json
 import datetime
 import pandas as pd
+from sklearn.feature_extraction.text import CountVectorizer
 
 from .models import Sitting, ParliamentaryCycle, Speech
 from .serializers import SittingSerializer
 
 WINDOW_CHAR_SIZE = 120
 DEFAULT_PAGE_SIZE = 9
+TOP_K_FREQ = 20
 
 
 class HansardView(APIView):
@@ -72,9 +74,9 @@ def handle_search_params(request):
     house = request.query_params.get("house", "dewan-rakyat")
     house_int = ParliamentaryCycle.get_integer_value(house)
     filter_obj &= Q(sitting__cycle__house=house_int)
-    date_start = request.query_params.get("date_start", term_start_date)
+    date_start = request.query_params.get("start_date", term_start_date)
     filter_obj &= Q(sitting__date__gte=date_start)
-    date_end = request.query_params.get("date_end", datetime.date.today())
+    date_end = request.query_params.get("end_date", datetime.date.today())
     filter_obj &= Q(sitting__date__lte=date_end)
 
     window_size = int(request.query_params.get("window_size", WINDOW_CHAR_SIZE))
@@ -108,23 +110,34 @@ class SearchPlotView(APIView):
     @method_decorator(cache_page(60 * 60 * 2))
     def get(self, request):
         filters, _, query = handle_search_params(request)
+        queryset = Speech.objects.filter(filters)
 
         if query:
             # filter by keyword - calcuate frequency
             speeches = (
-                Speech.objects.filter(filters)
-                .values("sitting__date")
+                queryset.values("sitting__date")
                 .annotate(count=Count("speech_id"))
                 .order_by("sitting__date")
             )
         else:
             # filter by entity - calculate sum of words
             speeches = (
-                Speech.objects.filter(filters)
-                .values("sitting__date")
+                queryset.values("sitting__date")
                 .annotate(count=Sum("length"))
                 .order_by("sitting__date")
             )
+
+        # calculate top word frequencies for word bubble
+        subcorpus = queryset.annotate(
+            array=Func(F("speech_tokens"), function="unnest")
+        ).values_list("array", flat=True)
+
+        cv = CountVectorizer(ngram_range=(1, 3))
+        X = cv.fit_transform(list(subcorpus))
+        df_bow = pd.DataFrame(X.toarray(), columns=cv.get_feature_names_out())
+        word_freq_dict = (
+            df_bow.sum().sort_values(ascending=False)[:TOP_K_FREQ].to_dict()
+        )
 
         if not speeches:
             return HttpResponseNotFound("No speeches found with the given filters.")
@@ -142,7 +155,8 @@ class SearchPlotView(APIView):
         dfc["date"] = dfc.date.dt.strftime("%Y-%m-%d")
         res = {
             "chart_data": dfc.to_dict(orient="list"),
-            "total": int(dfc["freq"].sum()),
+            "total_results": int(dfc["freq"].sum()),
+            "top_word_freq": word_freq_dict,
         }
         return JsonResponse(res)
 

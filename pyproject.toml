@@ -14,7 +14,8 @@ dependencies = [
     "djangorestframework",
     "django-extensions",
     "django-redis",
+    "scikit-learn",
 ]
 
 [project.optional-dependencies]
-dev = ["pytest", "jupyter", "pyarrow", "locust", "pre-commit", "black", "ipython"]
+dev = ["pytest", "jupyter", "matplotlib", "pyarrow", "locust", "pre-commit", "black", "ipython"]
