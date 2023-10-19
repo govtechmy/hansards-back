@@ -34,7 +34,7 @@ backcall==0.2.0
     # via ipython
 beautifulsoup4==4.12.2
     # via nbconvert
-black==23.9.1
+black==23.10.0
     # via hansards-back (pyproject.toml)
 bleach==6.1.0
     # via nbconvert
@@ -62,6 +62,10 @@ comm==0.1.4
     #   ipywidgets
 configargparse==1.7
     # via locust
+contourpy==1.1.1
+    # via matplotlib
+cycler==0.12.1
+    # via matplotlib
 debugpy==1.8.0
     # via ipykernel
 decorator==5.1.1
@@ -100,6 +104,8 @@ flask-basicauth==0.2.0
     # via locust
 flask-cors==4.0.0
     # via locust
+fonttools==4.43.1
+    # via matplotlib
 fqdn==1.5.1
     # via jsonschema
 gevent==23.9.1
@@ -150,6 +156,8 @@ jinja2==3.1.2
     #   jupyterlab
     #   jupyterlab-server
     #   nbconvert
+joblib==1.3.2
+    # via scikit-learn
 json5==0.9.14
     # via jupyterlab-server
 jsonpointer==2.4
@@ -163,7 +171,7 @@ jsonschema-specifications==2023.7.1
     # via jsonschema
 jupyter==1.0.0
     # via hansards-back (pyproject.toml)
-jupyter-client==8.3.1
+jupyter-client==8.4.0
     # via
     #   ipykernel
     #   jupyter-console
@@ -172,7 +180,7 @@ jupyter-client==8.3.1
     #   qtconsole
 jupyter-console==6.6.3
     # via jupyter
-jupyter-core==5.3.2
+jupyter-core==5.4.0
     # via
     #   ipykernel
     #   jupyter-client
@@ -183,11 +191,11 @@ jupyter-core==5.3.2
     #   nbconvert
     #   nbformat
     #   qtconsole
-jupyter-events==0.7.0
+jupyter-events==0.8.0
     # via jupyter-server
 jupyter-lsp==2.2.0
     # via jupyterlab
-jupyter-server==2.7.3
+jupyter-server==2.8.0
     # via
     #   jupyter-lsp
     #   jupyterlab
@@ -196,7 +204,7 @@ jupyter-server==2.7.3
     #   notebook-shim
 jupyter-server-terminals==0.4.4
     # via jupyter-server
-jupyterlab==4.0.6
+jupyterlab==4.0.7
     # via notebook
 jupyterlab-pygments==0.2.2
     # via nbconvert
@@ -206,6 +214,8 @@ jupyterlab-server==2.25.0
     #   notebook
 jupyterlab-widgets==3.0.9
     # via ipywidgets
+kiwisolver==1.4.5
+    # via matplotlib
 locust==2.17.0
     # via hansards-back (pyproject.toml)
 markupsafe==2.1.3
@@ -213,6 +223,8 @@ markupsafe==2.1.3
     #   jinja2
     #   nbconvert
     #   werkzeug
+matplotlib==3.8.0
+    # via hansards-back (pyproject.toml)
 matplotlib-inline==0.1.6
     # via
     #   ipykernel
@@ -238,14 +250,20 @@ nest-asyncio==1.5.8
     # via ipykernel
 nodeenv==1.8.0
     # via pre-commit
-notebook==7.0.4
+notebook==7.0.6
     # via jupyter
 notebook-shim==0.2.3
     # via
     #   jupyterlab
     #   notebook
-numpy==1.26.0
-    # via pandas
+numpy==1.26.1
+    # via
+    #   contourpy
+    #   matplotlib
+    #   pandas
+    #   pyarrow
+    #   scikit-learn
+    #   scipy
 overrides==7.4.0
     # via jupyter-server
 packaging==23.2
@@ -256,6 +274,7 @@ packaging==23.2
     #   jupyter-server
     #   jupyterlab
     #   jupyterlab-server
+    #   matplotlib
     #   nbconvert
     #   pytest
     #   qtconsole
@@ -272,6 +291,8 @@ pexpect==4.8.0
     # via ipython
 pickleshare==0.7.5
     # via ipython
+pillow==10.1.0
+    # via matplotlib
 platformdirs==3.11.0
     # via
     #   black
@@ -279,7 +300,7 @@ platformdirs==3.11.0
     #   virtualenv
 pluggy==1.3.0
     # via pytest
-pre-commit==3.4.0
+pre-commit==3.5.0
     # via hansards-back (pyproject.toml)
 prometheus-client==0.17.1
     # via jupyter-server
@@ -287,7 +308,7 @@ prompt-toolkit==3.0.39
     # via
     #   ipython
     #   jupyter-console
-psutil==5.9.5
+psutil==5.9.6
     # via
     #   ipykernel
     #   locust
@@ -299,6 +320,8 @@ ptyprocess==0.7.0
     #   terminado
 pure-eval==0.2.2
     # via stack-data
+pyarrow==13.0.0
+    # via hansards-back (pyproject.toml)
 pycparser==2.21
     # via cffi
 pydantic==2.4.2
@@ -315,12 +338,15 @@ pygments==2.16.1
     #   jupyter-console
     #   nbconvert
     #   qtconsole
+pyparsing==3.1.1
+    # via matplotlib
 pytest==7.4.2
     # via hansards-back (pyproject.toml)
 python-dateutil==2.8.2
     # via
     #   arrow
     #   jupyter-client
+    #   matplotlib
     #   pandas
 python-dotenv==1.0.0
     # via
@@ -371,10 +397,14 @@ rfc3986-validator==0.1.1
     #   jupyter-events
 roundrobin==0.0.4
     # via locust
-rpds-py==0.10.4
+rpds-py==0.10.6
     # via
     #   jsonschema
     #   referencing
+scikit-learn==1.3.1
+    # via hansards-back (pyproject.toml)
+scipy==1.11.3
+    # via scikit-learn
 send2trash==1.8.2
     # via jupyter-server
 six==1.16.0
@@ -396,6 +426,8 @@ terminado==0.17.1
     # via
     #   jupyter-server
     #   jupyter-server-terminals
+threadpoolctl==3.2.0
+    # via scikit-learn
 tinycss2==1.2.1
     # via nbconvert
 tornado==6.3.3
@@ -435,7 +467,7 @@ tzdata==2023.3
     # via pandas
 uri-template==1.3.0
     # via jsonschema
-urllib3==2.0.6
+urllib3==2.0.7
     # via requests
 virtualenv==20.24.5
     # via pre-commit
@@ -447,7 +479,7 @@ webencodings==0.5.1
     # via
     #   bleach
     #   tinycss2
-websocket-client==1.6.3
+websocket-client==1.6.4
     # via jupyter-server
 werkzeug==3.0.0
     # via
