@@ -23,6 +23,7 @@ from .serializers import SittingSerializer
 WINDOW_CHAR_SIZE = 120
 DEFAULT_PAGE_SIZE = 9
 TOP_K_FREQ = 20
+TOP_N_SPEAKERS = 5
 
 
 class HansardView(APIView):
@@ -127,6 +128,14 @@ class SearchPlotView(APIView):
                 .order_by("sitting__date")
             )
 
+        # calculate top N speakers
+        top_speakers = (
+            queryset.values("speaker")
+            .annotate(count=Count("speaker"))
+            .order_by("-count")[:TOP_N_SPEAKERS]
+        )
+        top_speakers_list = [{row["speaker"]: row["count"]} for row in top_speakers]
+
         # calculate top word frequencies for word bubble
         subcorpus = queryset.annotate(
             array=Func(F("speech_tokens"), function="unnest")
@@ -157,6 +166,7 @@ class SearchPlotView(APIView):
             "chart_data": dfc.to_dict(orient="list"),
             "total_results": int(dfc["freq"].sum()),
             "top_word_freq": word_freq_dict,
+            "top_speakers": top_speakers_list,
         }
         return JsonResponse(res)
 
