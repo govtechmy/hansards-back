@@ -61,6 +61,7 @@ class Speech(models.Model):
     level_1 = models.TextField(null=True)
     level_2 = models.TextField(null=True)
     level_3 = models.TextField(null=True)
+    is_annotation = models.BooleanField(default=False)
 
     class Meta:
         db_table = "speech"
