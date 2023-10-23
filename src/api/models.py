@@ -40,7 +40,7 @@ class Sitting(models.Model):
     download_count = models.IntegerField(default=0)
     view_count = models.IntegerField(default=0)
     cite_count = models.IntegerField(default=0)
-    speech_data = models.TextField(null=True)  # TODO: remove null=True
+    speech_data = models.TextField(default="[]")  # TODO: remove null=True
 
     class Meta:
         db_table = "sitting"
@@ -50,13 +50,16 @@ class Speech(models.Model):
     """Model for speeches made in parliament."""
 
     speech_id = models.AutoField(primary_key=True)
-    sitting = models.ForeignKey(Sitting, on_delete=models.CASCADE)
+    sitting = models.ForeignKey(
+        Sitting, on_delete=models.CASCADE, null=True
+    )  # TEMP null=True
     index = models.IntegerField()
     speaker = models.CharField(max_length=255, null=True)
     timestamp = models.CharField(max_length=10)  # should this be a datetime? or 1000
     speech = models.TextField(null=True)
     speech_vector = SearchVectorField(null=True)
-    speech_tokens = ArrayField(models.TextField(), default=list)
+    # speech_tokens = ArrayField(models.TextField(), default=list)
+    word_freq = models.TextField(null=True)
     length = models.IntegerField(default=0)
     level_1 = models.TextField(null=True)
     level_2 = models.TextField(null=True)

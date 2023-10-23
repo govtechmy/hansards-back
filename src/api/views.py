@@ -15,6 +15,7 @@ from rest_framework.views import APIView
 import json
 import datetime
 import pandas as pd
+from collections import Counter
 from sklearn.feature_extraction.text import CountVectorizer
 
 from .models import Sitting, ParliamentaryCycle, Speech
@@ -141,12 +142,17 @@ class SearchPlotView(APIView):
             array=Func(F("speech_tokens"), function="unnest")
         ).values_list("array", flat=True)
 
-        cv = CountVectorizer(ngram_range=(1, 3))
-        X = cv.fit_transform(list(subcorpus))
-        df_bow = pd.DataFrame(X.toarray(), columns=cv.get_feature_names_out())
-        word_freq_dict = (
-            df_bow.sum().sort_values(ascending=False)[:TOP_K_FREQ].to_dict()
-        )
+        # use Counter - much faster
+        ctr = Counter(list(subcorpus))
+        word_freq_dict = dict(ctr.most_common(TOP_K_FREQ))
+
+        # use CountVectorizer - n-grams but slower
+        # cv = CountVectorizer(ngram_range=(1, 3))
+        # X = cv.fit_transform(list(subcorpus))
+        # df_bow = pd.DataFrame(X.toarray(), columns=cv.get_feature_names_out())
+        # word_freq_dict = (
+        #     df_bow.sum().sort_values(ascending=False)[:TOP_K_FREQ].to_dict()
+        # )
 
         if not speeches:
             return HttpResponseNotFound("No speeches found with the given filters.")
