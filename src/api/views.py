@@ -139,23 +139,12 @@ class SearchPlotView(APIView):
         top_speakers_list = [{row["speaker"]: row["count"]} for row in top_speakers]
 
         # calculate top word frequencies for word bubble
-        # subcorpus = queryset.annotate(
-        #     array=Func(F("speech_tokens"), function="unnest")
-        # ).values_list("array", flat=True)
+        subcorpus = queryset.annotate(
+            array=Func(F("speech_tokens"), function="unnest")
+        ).values_list("array", flat=True)
 
-        # combined word_freq, slower TODO: fix this
-        wf = queryset.values_list("word_freq", flat=True)
-        wf_list = [Counter(ast.literal_eval(wfd)) for wfd in wf]
-        X = sum(wf_list, Counter())
+        X = Counter(list(subcorpus))
         word_freq_dict = dict(X.most_common(TOP_K_FREQ))
-
-        # use CountVectorizer - n-grams but slower
-        # cv = CountVectorizer(ngram_range=(1, 3))
-        # X = cv.fit_transform(list(subcorpus))
-        # df_bow = pd.DataFrame(X.toarray(), columns=cv.get_feature_names_out())
-        # word_freq_dict = (
-        #     df_bow.sum().sort_values(ascending=False)[:TOP_K_FREQ].to_dict()
-        # )
 
         if not speeches:
             return HttpResponseNotFound("No speeches found with the given filters.")
