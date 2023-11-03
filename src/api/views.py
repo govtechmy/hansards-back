@@ -4,7 +4,19 @@ from django.http import (
     JsonResponse,
 )
 from django.views import View
-from django.db.models import Min, Max, Count, Sum, Func, F
+from django.db.models import (
+    Min,
+    Max,
+    Count,
+    Sum,
+    Func,
+    F,
+    Q,
+    FloatField,
+    ExpressionWrapper,
+    Value,
+)
+from django.db.models.functions import ExtractYear, Coalesce
 from django.utils.decorators import method_decorator
 from django.views.decorators.cache import cache_page
 from django.core.paginator import Paginator, EmptyPage
@@ -19,7 +31,7 @@ import pandas as pd
 from collections import Counter
 from sklearn.feature_extraction.text import CountVectorizer
 
-from .models import Sitting, ParliamentaryCycle, Speech
+from .models import Sitting, ParliamentaryCycle, Speech, Author, Attendance
 from .serializers import SittingSerializer
 
 WINDOW_CHAR_SIZE = 120
@@ -57,9 +69,6 @@ class HansardView(APIView):
             "speeches": json.loads(sitting.speech_data),
         }
         return JsonResponse(data)
-
-
-from django.db.models import Q
 
 
 def handle_search_params(request):
@@ -292,6 +301,9 @@ class CatalogueView(View):
         # get query parameters, default DR
         house_type = request.GET.get("house", "dewan-rakyat")
 
+        # for dropdown menu
+        is_dropdown = request.GET.get("dropdown", False)
+
         # filter Sitting model based on query parameters
         sittings = Sitting.objects.filter(
             cycle__house=ParliamentaryCycle.get_integer_value(house_type)
@@ -305,43 +317,176 @@ class CatalogueView(View):
             start_date=Min("start_date"),
             end_date=Max("end_date"),
         )
-        cycle_map = {
-            term["term"]: {
-                "start_date": term["start_date"],
-                "end_date": term["end_date"],
+        cycle_map = (
+            {term["term"]: {} for term in terms}
+            if is_dropdown
+            else {
+                term["term"]: {
+                    "start_date": term["start_date"],
+                    "end_date": term["end_date"],
+                }
+                for term in terms
             }
-            for term in terms
-        }
+        )
         sessions = cycles.values("term", "session").annotate(
             start_date=Min("start_date"),
             end_date=Max("end_date"),
         )
         for session in sessions:
-            cycle_map[session["term"]][session["session"]] = {
-                "start_date": session["start_date"],
-                "end_date": session["end_date"],
-            }
+            cycle_map[session["term"]][session["session"]] = (
+                []
+                if is_dropdown
+                else {
+                    "start_date": session["start_date"],
+                    "end_date": session["end_date"],
+                }
+            )
 
         meetings = cycles.values("term", "session", "meeting").annotate(
             start_date=Min("start_date"),
             end_date=Max("end_date"),
         )
         for meeting in meetings:
-            cycle_map[meeting["term"]][meeting["session"]][meeting["meeting"]] = {
-                "start_date": meeting["start_date"],
-                "end_date": meeting["end_date"],
-                "sitting_list": [],
-            }
+            if is_dropdown:
+                cycle_map[meeting["term"]][meeting["session"]].append(
+                    meeting["meeting"]
+                )
+            else:
+                cycle_map[meeting["term"]][meeting["session"]][meeting["meeting"]] = {
+                    "start_date": meeting["start_date"],
+                    "end_date": meeting["end_date"],
+                    "sitting_list": [],
+                }
 
         data = {"catalogue_list": cycle_map, "total_count": sittings.count()}
 
-        for sitting in sittings:
-            term = sitting.cycle.term
-            session = sitting.cycle.session
-            meeting = sitting.cycle.meeting
+        if not is_dropdown:
+            for sitting in sittings:
+                term = sitting.cycle.term
+                session = sitting.cycle.session
+                meeting = sitting.cycle.meeting
 
-            data["catalogue_list"][term][session][meeting]["sitting_list"].append(
-                SittingSerializer(sitting).data
-            )
+                data["catalogue_list"][term][session][meeting]["sitting_list"].append(
+                    SittingSerializer(sitting).data
+                )
 
         return JsonResponse(data)
+
+
+age_groups = {
+    30: "18-29",
+    40: "30-39",
+    50: "40-49",
+    60: "50-59",
+    70: "60-69",
+    float("inf"): "70+",
+}
+
+
+def age_to_group(age):
+    for key in sorted(age_groups.keys()):
+        if age < key:
+            return age_groups[key]
+    return age_groups[max(age_groups.keys())]
+
+
+def generate_barmeter_data(df, key):
+    """Generate chart data for barmeters by grouping key"""
+    return (
+        df.groupby(key)
+        .attendance_pct.mean()
+        .reset_index()
+        .apply(lambda row: {"x": row[key], "y": row["attendance_pct"]}, axis=1)
+        .tolist()
+    )
+
+
+class AttendanceView(APIView):
+    def get(self, request):
+        """Returns attendance statistics by term, session or meeting."""
+
+        # TODO: use generic handle_search_params function to replace this
+        house = request.query_params.get("house", "dewan-rakyat")
+        house_int = ParliamentaryCycle.get_integer_value(house)
+        if house_int is None:
+            return HttpResponseBadRequest("House type not valid.")
+
+        # TODO: add check for missing params; all three expected to be provided by FE
+        term = request.query_params.get("term")
+        session = request.query_params.get("session")
+        meeting = request.query_params.get("meeting")
+
+        # build filters matching house, term, session, meeting if provided
+        sittings_filter = Q(cycle__house=house_int)
+        sitting_annotation_filter = Q(attendance__sitting__cycle__house=house_int)
+        if term:
+            sittings_filter &= Q(cycle__term=term)
+            sitting_annotation_filter &= Q(attendance__sitting__cycle__term=term)
+        if session:
+            sittings_filter &= Q(cycle__session=session)
+            sitting_annotation_filter &= Q(attendance__sitting__cycle__session=session)
+        if meeting:
+            sittings_filter &= Q(cycle__meeting=meeting)
+            sitting_annotation_filter &= Q(attendance__sitting__cycle__meeting=meeting)
+
+        total_sittings = Sitting.objects.filter(sittings_filter).count()
+
+        attendance_data = (
+            Author.objects.annotate(
+                total_attended=Coalesce(
+                    Count(
+                        "attendance__sitting",
+                        filter=sitting_annotation_filter & Q(attendance__attended=True),
+                        distinct=True,
+                    ),
+                    Value(0),
+                )
+            )
+            .annotate(
+                attendance_pct=ExpressionWrapper(
+                    F("total_attended") * 100.0 / total_sittings,
+                    output_field=FloatField(),
+                )
+            )
+            .annotate(age=ExtractYear(datetime.datetime.now()) - F("birth_year"))
+            .order_by("-attendance_pct")
+            .values(
+                "name",
+                "ethnicity",
+                "sex",
+                "age",
+                "party",
+                "total_attended",
+                "attendance_pct",
+            )
+        )
+
+        dfa = pd.DataFrame.from_records(attendance_data)
+        dfa["total"] = total_sittings
+        dfa = dfa.reset_index(names="rank")
+        dfa["rank"] = dfa["rank"] + 1
+        dfa["age_group"] = dfa["age"].apply(age_to_group)
+
+        dfa_party = (
+            dfa.groupby("party")
+            .agg(
+                attendance_pct=("attendance_pct", "mean"),
+                total_attended=("total_attended", "sum"),
+                total=("total", "sum"),
+                total_seats=("party", "count"),
+            )
+            .reset_index()
+        )
+
+        chart_data = {
+            "sex": generate_barmeter_data(dfa, "sex"),
+            "age": generate_barmeter_data(dfa, "age_group"),
+            "ethnicity": generate_barmeter_data(dfa, "ethnicity"),
+        }
+
+        res = {
+            "charts": chart_data,
+            "tab_individual": dfa.to_dict(orient="records"),
+            "tab_party": dfa_party.to_dict(orient="records"),
+        }
+        return JsonResponse(res)

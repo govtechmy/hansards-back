@@ -3,6 +3,16 @@ from django.contrib.postgres.search import SearchVectorField
 from django.contrib.postgres.indexes import GinIndex
 from django.contrib.postgres.fields import ArrayField
 
+import uuid
+
+# class Seat(models.Model):
+#     """Model for constituency seats."""
+
+#     id = models.AutoField(primary_key=True)  # P.117 or N.18
+#     name = models.TextField()
+#     type = models.IntegerField(choices=((0, "Parliament"), (1, "DUN")))
+#     state = models.TextField()
+
 
 class ParliamentaryCycle(models.Model):
     """Model for metadata of parliament session segments."""
@@ -71,3 +81,40 @@ class Speech(models.Model):
         indexes = [
             GinIndex(fields=["speech_vector"]),
         ]
+
+
+class Author(models.Model):
+    """
+    Model for author of speeches: MPs and ADUNs.
+    Captures changes in party affiliation and seat over time.
+    """
+
+    record_id = models.AutoField(primary_key=True)
+    author_id = models.UUIDField(default=uuid.uuid4, editable=False)
+    name = models.TextField()
+    birth_year = models.IntegerField()
+    ethnicity = models.TextField()  # possible choices?
+    sex = models.CharField(max_length=1, choices=(("m", "male"), ("f", "female")))
+
+    # non-static
+    party = models.CharField(max_length=32)  # map to party table?
+    seat = models.TextField()  # TODO: map to seat table?
+    # seat = models.ForeignKey(Seat, on_delete=models.CASCADE)
+
+    # SCD Type 2
+    start_date = models.DateField()
+    end_date = models.DateField(null=True)
+    current = models.BooleanField(default=True)
+
+    class Meta:
+        db_table = "author"
+
+
+class Attendance(models.Model):
+    author = models.ForeignKey(Author, on_delete=models.CASCADE)
+    sitting = models.ForeignKey(Sitting, on_delete=models.CASCADE)
+    attended = models.BooleanField(default=True)
+
+    class Meta:
+        db_table = "attendance"
+        unique_together = (("author", "sitting"),)
