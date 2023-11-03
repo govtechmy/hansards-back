@@ -302,7 +302,7 @@ class CatalogueView(View):
         house_type = request.GET.get("house", "dewan-rakyat")
 
         # for dropdown menu
-        is_dropdown = request.GET.get("dropdown", False)
+        is_dropdown = request.GET.get("dropdown", None)
 
         # filter Sitting model based on query parameters
         sittings = Sitting.objects.filter(
@@ -317,46 +317,37 @@ class CatalogueView(View):
             start_date=Min("start_date"),
             end_date=Max("end_date"),
         )
-        cycle_map = (
-            {term["term"]: {} for term in terms}
-            if is_dropdown
-            else {
-                term["term"]: {
-                    "start_date": term["start_date"],
-                    "end_date": term["end_date"],
-                }
-                for term in terms
+        cycle_map = {
+            term["term"]: {
+                "start_date": term["start_date"],
+                "end_date": term["end_date"],
             }
-        )
+            for term in terms
+        }
+
         sessions = cycles.values("term", "session").annotate(
             start_date=Min("start_date"),
             end_date=Max("end_date"),
         )
         for session in sessions:
-            cycle_map[session["term"]][session["session"]] = (
-                []
-                if is_dropdown
-                else {
-                    "start_date": session["start_date"],
-                    "end_date": session["end_date"],
-                }
-            )
+            cycle_map[session["term"]][session["session"]] = {
+                "start_date": session["start_date"],
+                "end_date": session["end_date"],
+            }
 
         meetings = cycles.values("term", "session", "meeting").annotate(
             start_date=Min("start_date"),
             end_date=Max("end_date"),
         )
         for meeting in meetings:
-            if is_dropdown:
-                cycle_map[meeting["term"]][meeting["session"]].append(
-                    meeting["meeting"]
-                )
-            else:
-                cycle_map[meeting["term"]][meeting["session"]][meeting["meeting"]] = {
-                    "start_date": meeting["start_date"],
-                    "end_date": meeting["end_date"],
-                    "sitting_list": [],
-                }
+            cycle_map[meeting["term"]][meeting["session"]][meeting["meeting"]] = {
+                "start_date": meeting["start_date"],
+                "end_date": meeting["end_date"],
+            }
+            if not is_dropdown:
+                cycle_map[meeting["term"]][meeting["session"]][meeting["meeting"]][
+                    "sitting_list"
+                ] = []
 
         data = {"catalogue_list": cycle_map, "total_count": sittings.count()}
 
