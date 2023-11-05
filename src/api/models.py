@@ -5,13 +5,17 @@ from django.contrib.postgres.fields import ArrayField
 
 import uuid
 
-# class Seat(models.Model):
-#     """Model for constituency seats."""
 
-#     id = models.AutoField(primary_key=True)  # P.117 or N.18
-#     name = models.TextField()
-#     type = models.IntegerField(choices=((0, "Parliament"), (1, "DUN")))
-#     state = models.TextField()
+class Area(models.Model):
+    """Model for constituency seats."""
+
+    id = models.AutoField(primary_key=True)
+    name = models.TextField()
+    type = models.CharField(max_length=8)
+    state = models.TextField()
+
+    class Meta:
+        db_table = "area"
 
 
 class ParliamentaryCycle(models.Model):
@@ -69,7 +73,7 @@ class Speech(models.Model):
     speech = models.TextField(null=True)
     speech_vector = SearchVectorField(null=True)
     speech_tokens = ArrayField(models.TextField(), default=list)
-    # word_freq = models.TextField(null=True)
+    # word_freq = models.TextField(null=True) # KIV
     length = models.IntegerField(default=0)
     level_1 = models.TextField(null=True)
     level_2 = models.TextField(null=True)
@@ -86,32 +90,49 @@ class Speech(models.Model):
 class Author(models.Model):
     """
     Model for author of speeches: MPs and ADUNs.
-    Captures changes in party affiliation and seat over time.
     """
 
-    record_id = models.AutoField(primary_key=True)
-    author_id = models.UUIDField(default=uuid.uuid4, editable=False)
+    new_author_id = models.AutoField(primary_key=True)
     name = models.TextField()
     birth_year = models.IntegerField()
     ethnicity = models.TextField()  # possible choices?
     sex = models.CharField(max_length=1, choices=(("m", "male"), ("f", "female")))
 
     # non-static
-    party = models.CharField(max_length=32)  # map to party table?
-    seat = models.TextField()  # TODO: map to seat table?
-    # seat = models.ForeignKey(Seat, on_delete=models.CASCADE)
+    # party = models.CharField(max_length=32)  # map to party table?
+    # seat = models.TextField()  # TODO: map to seat table?
 
     # SCD Type 2
-    start_date = models.DateField()
-    end_date = models.DateField(null=True)
-    current = models.BooleanField(default=True)
+    # start_date = models.DateField()
+    # end_date = models.DateField(null=True)
+    # current = models.BooleanField(default=True)
 
     class Meta:
         db_table = "author"
 
 
-class Attendance(models.Model):
+class AuthorHistory(models.Model):
+    """
+    Captures changes in party affiliation and seat over time.
+    """
+
+    record_id = models.AutoField(primary_key=True)
     author = models.ForeignKey(Author, on_delete=models.CASCADE)
+    party = models.CharField(max_length=32)  # map to party table?
+    area = models.ForeignKey(Area, on_delete=models.CASCADE)
+    # seat = models.ForeignKey(Seat, on_delete=models.CASCADE)
+    exec_posts = models.TextField(null=True)
+    service_posts = models.TextField(null=True)
+    start_date = models.DateField()
+    end_date = models.DateField(null=True)
+    current = models.BooleanField(default=True)
+
+    class Meta:
+        db_table = "author_history"
+
+
+class Attendance(models.Model):
+    author = models.ForeignKey(AuthorHistory, on_delete=models.CASCADE)
     sitting = models.ForeignKey(Sitting, on_delete=models.CASCADE)
     attended = models.BooleanField(default=True)
 

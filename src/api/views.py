@@ -31,7 +31,14 @@ import pandas as pd
 from collections import Counter
 from sklearn.feature_extraction.text import CountVectorizer
 
-from .models import Sitting, ParliamentaryCycle, Speech, Author, Attendance
+from .models import (
+    Sitting,
+    ParliamentaryCycle,
+    Speech,
+    Author,
+    AuthorHistory,
+    Attendance,
+)
 from .serializers import SittingSerializer
 
 WINDOW_CHAR_SIZE = 120
@@ -423,7 +430,7 @@ class AttendanceView(APIView):
         total_sittings = Sitting.objects.filter(sittings_filter).count()
 
         attendance_data = (
-            Author.objects.annotate(
+            AuthorHistory.objects.annotate(
                 total_attended=Coalesce(
                     Count(
                         "attendance__sitting",
@@ -439,14 +446,17 @@ class AttendanceView(APIView):
                     output_field=FloatField(),
                 )
             )
-            .annotate(age=ExtractYear(datetime.datetime.now()) - F("birth_year"))
+            .annotate(
+                age=ExtractYear(datetime.datetime.now()) - F("author__birth_year")
+            )
             .order_by("-attendance_pct")
             .values(
-                "name",
-                "ethnicity",
-                "sex",
+                "author__name",
+                "author__ethnicity",
+                "author__sex",
                 "age",
                 "party",
+                "area__name",
                 "total_attended",
                 "attendance_pct",
             )
@@ -457,6 +467,14 @@ class AttendanceView(APIView):
         dfa = dfa.reset_index(names="rank")
         dfa["rank"] = dfa["rank"] + 1
         dfa["age_group"] = dfa["age"].apply(age_to_group)
+        dfa = dfa.rename(
+            columns={
+                "author__name": "name",
+                "author__ethnicity": "ethnicity",
+                "author__sex": "sex",
+                "area__name": "area",
+            }
+        )
 
         dfa_party = (
             dfa.groupby("party")
