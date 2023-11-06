@@ -423,6 +423,14 @@ class AttendanceView(APIView):
         if session:
             sittings_filter &= Q(cycle__session=session)
             sitting_annotation_filter &= Q(attendance__sitting__cycle__session=session)
+        else:
+            # handle 14th parliament different due to partial data availability
+            if term == "14":
+                # if all sessions, only include session 4 onwards
+                sittings_filter &= Q(cycle__session__gte=4)
+                sitting_annotation_filter &= Q(
+                    attendance__sitting__cycle__session__gte=4
+                )
         if meeting:
             sittings_filter &= Q(cycle__meeting=meeting)
             sitting_annotation_filter &= Q(attendance__sitting__cycle__meeting=meeting)
@@ -464,8 +472,7 @@ class AttendanceView(APIView):
 
         dfa = pd.DataFrame.from_records(attendance_data)
         dfa["total"] = total_sittings
-        dfa = dfa.reset_index(names="rank")
-        dfa["rank"] = dfa["rank"] + 1
+        dfa["rank"] = dfa.attendance_pct.rank(ascending=False, method="min").astype(int)
         dfa["age_group"] = dfa["age"].apply(age_to_group)
         dfa = dfa.rename(
             columns={
@@ -475,6 +482,12 @@ class AttendanceView(APIView):
                 "area__name": "area",
             }
         )
+
+        # if total attendend is zero, most likely no data
+        if dfa.total_attended.sum() == 0:
+            return HttpResponseNotFound(
+                "No attendance data found with the given query."
+            )
 
         dfa_party = (
             dfa.groupby("party")
