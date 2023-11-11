@@ -48,12 +48,9 @@ class Sitting(models.Model):
     sitting_id = models.AutoField(primary_key=True)
     cycle = models.ForeignKey(ParliamentaryCycle, on_delete=models.CASCADE)
     date = models.DateField()
-    filename = models.CharField(max_length=255)
+    filename = models.CharField(max_length=255, unique=True)
     has_dataset = models.BooleanField(default=False)
     is_final = models.BooleanField(default=False)
-    download_count = models.IntegerField(default=0)
-    view_count = models.IntegerField(default=0)
-    cite_count = models.IntegerField(default=0)
     speech_data = models.TextField(default="[]")  # TODO: remove null=True
 
     class Meta:
@@ -68,6 +65,7 @@ class Speech(models.Model):
         Sitting, on_delete=models.CASCADE, null=True
     )  # TEMP null=True
     index = models.IntegerField()
+    # TODO: map this to author table
     speaker = models.CharField(max_length=255, null=True)
     timestamp = models.CharField(max_length=10)  # should this be a datetime? or 1000
     speech = models.TextField(null=True)
@@ -85,6 +83,7 @@ class Speech(models.Model):
         indexes = [
             GinIndex(fields=["speech_vector"]),
         ]
+        unique_together = (("sitting", "index"),)
 
 
 class Author(models.Model):
@@ -125,7 +124,7 @@ class AuthorHistory(models.Model):
     service_posts = models.TextField(null=True)
     start_date = models.DateField()
     end_date = models.DateField(null=True)
-    current = models.BooleanField(default=True)
+    # current = models.BooleanField(default=True)
 
     class Meta:
         db_table = "author_history"

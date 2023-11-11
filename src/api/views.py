@@ -409,7 +409,6 @@ class AttendanceView(APIView):
         if house_int is None:
             return HttpResponseBadRequest("House type not valid.")
 
-        # TODO: add check for missing params; all three expected to be provided by FE
         term = request.query_params.get("term")
         session = request.query_params.get("session")
         meeting = request.query_params.get("meeting")
@@ -437,22 +436,14 @@ class AttendanceView(APIView):
 
         total_sittings = Sitting.objects.filter(sittings_filter).count()
 
+        # Main query
         attendance_data = (
-            AuthorHistory.objects.annotate(
-                total_attended=Coalesce(
-                    Count(
-                        "attendance__sitting",
-                        filter=sitting_annotation_filter & Q(attendance__attended=True),
-                        distinct=True,
-                    ),
-                    Value(0),
-                )
-            )
+            AuthorHistory.objects.filter(sitting_annotation_filter)
             .annotate(
-                attendance_pct=ExpressionWrapper(
-                    F("total_attended") * 100.0 / total_sittings,
-                    output_field=FloatField(),
-                )
+                total_attended=Count(
+                    "attendance__attended", filter=Q(attendance__attended=True)
+                ),
+                attendance_pct=F("total_attended") * 100.0 / total_sittings,
             )
             .annotate(
                 age=ExtractYear(datetime.datetime.now()) - F("author__birth_year")
