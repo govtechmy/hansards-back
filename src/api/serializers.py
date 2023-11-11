@@ -13,11 +13,4 @@ class SittingSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Sitting
-        fields = [
-            "cycle",
-            "date",
-            "filename",
-            "download_count",
-            "view_count",
-            "cite_count",
-        ]
+        fields = ["cycle", "date", "filename"]
