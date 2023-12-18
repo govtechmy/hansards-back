@@ -24,6 +24,7 @@ class ParliamentaryCycle(models.Model):
     HOUSE_TYPES = {
         "dewan-rakyat": 0,
         "dewan-negara": 1,
+        "kamar-khas": 2,
     }
 
     cycle_id = models.AutoField(primary_key=True)
