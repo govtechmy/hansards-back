@@ -18,4 +18,4 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = ["pytest", "jupyter", "notebook==6.5.4", "matplotlib", "pyarrow", "locust", "pre-commit", "black", "ipython", "traitlets==5.9.0"]
+dev = ["pytest", "jupyter", "notebook==6.5.4", "matplotlib", "pyarrow", "locust", "pre-commit", "black", "ipython", "traitlets==5.9.0", "django-bulk-load"]
