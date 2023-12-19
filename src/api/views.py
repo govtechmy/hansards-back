@@ -210,7 +210,7 @@ class SearchResultsList(APIView):
             queryset = queryset.annotate(headline=search_headline)
 
         queryset = queryset.order_by("-sitting__date").values(
-            "speech_id",
+            "index",
             "speaker",
             "speech",
             "timestamp",
@@ -240,7 +240,7 @@ class SearchResultsList(APIView):
                 continue
             speech_list.append(
                 {
-                    "id": speech["speech_id"],
+                    "index": speech["index"],
                     "speaker": speech["speaker"],
                     "trimmed_speech": speech[
                         "headline"
