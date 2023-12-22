@@ -3,7 +3,7 @@ from django.contrib.postgres.search import SearchVectorField
 from django.contrib.postgres.indexes import GinIndex
 from django.contrib.postgres.fields import ArrayField
 
-import uuid
+from postgres_copy import CopyManager
 
 
 class Area(models.Model):
@@ -78,6 +78,8 @@ class Speech(models.Model):
     level_2 = models.TextField(null=True)
     level_3 = models.TextField(null=True)
     is_annotation = models.BooleanField(default=False)
+
+    objects = CopyManager()
 
     class Meta:
         db_table = "speech"
