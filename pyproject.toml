@@ -15,6 +15,7 @@ dependencies = [
     "django-extensions",
     "django-redis",
     "scikit-learn",
+    "django-cors-headers"
 ]
 
 [project.optional-dependencies]

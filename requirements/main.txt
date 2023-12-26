@@ -7,16 +7,21 @@
 annotated-types==0.6.0
     # via pydantic
 asgiref==3.7.2
-    # via django
+    # via
+    #   django
+    #   django-cors-headers
 dj-database-url==2.1.0
     # via hansards-back (pyproject.toml)
 django==5.0
     # via
     #   dj-database-url
+    #   django-cors-headers
     #   django-extensions
     #   django-redis
     #   djangorestframework
     #   hansards-back (pyproject.toml)
+django-cors-headers==4.3.1
+    # via hansards-back (pyproject.toml)
 django-extensions==3.2.3
     # via hansards-back (pyproject.toml)
 django-redis==5.4.0
@@ -38,11 +43,11 @@ pandas==2.1.4
     # via hansards-back (pyproject.toml)
 psycopg2-binary==2.9.9
     # via hansards-back (pyproject.toml)
-pydantic==2.5.2
+pydantic==2.5.3
     # via
     #   hansards-back (pyproject.toml)
     #   pydantic-settings
-pydantic-core==2.14.5
+pydantic-core==2.14.6
     # via pydantic
 pydantic-settings==2.1.0
     # via hansards-back (pyproject.toml)
