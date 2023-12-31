@@ -20,7 +20,7 @@ from django.db.models.functions import ExtractYear, Coalesce
 from django.utils.decorators import method_decorator
 from django.views.decorators.cache import cache_page
 from django.core.paginator import Paginator, EmptyPage
-from django.contrib.postgres.search import SearchHeadline
+from django.contrib.postgres.search import SearchHeadline, SearchQuery
 
 from rest_framework.views import APIView
 
@@ -110,7 +110,7 @@ def handle_search_params(request):
     query = request.query_params.get("q")
     if query:
         query = query.lower().strip()
-        filter_obj &= Q(speech_vector=query)
+        filter_obj &= Q(speech_vector=SearchQuery(query, config="english"))
 
     # if MP id exists: specific MP search (who said what?)
     # mp_id = request.query_params.get("mp_id")
@@ -193,7 +193,7 @@ class SearchResultsList(APIView):
     Sorted by recency.
     """
 
-    @method_decorator(cache_page(60 * 60 * 2))
+    # @method_decorator(cache_page(60 * 60 * 2))
     def get(self, request) -> JsonResponse:
         filters, window_size, query = handle_search_params(request)
 
