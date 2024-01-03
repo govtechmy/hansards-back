@@ -2,8 +2,43 @@ from django.db import models
 from django.contrib.postgres.search import SearchVectorField
 from django.contrib.postgres.indexes import GinIndex
 from django.contrib.postgres.fields import ArrayField
+from django.contrib.auth.models import AbstractUser, BaseUserManager
+
 
 from postgres_copy import CopyManager
+
+
+class HansardUser(AbstractUser):
+    """Model for e-Hansard users"""
+
+    ROLE_CHOICES = (
+        ("admin", "Admin"),
+        ("editor", "Editor"),
+        ("subeditor", "Sub-Editor"),
+        ("guest", "Guest"),
+        ("reporter", "Reporter"),
+    )
+    name = models.CharField(max_length=255)
+    role = models.CharField(max_length=10, choices=ROLE_CHOICES)
+
+
+class HansardsUserManager(BaseUserManager):
+    def create_user(self, name, email, role):
+        """
+        Creates and saves a User with the given email, date of
+        birth and password.
+        """
+        if not email:
+            raise ValueError("Users must have an email address")
+
+        user = self.model(
+            email=self.normalize_email(email),
+            first_name=name,
+            role=role,
+        )
+
+        user.save(using=self._db)
+        return user
 
 
 class Area(models.Model):
@@ -53,9 +88,30 @@ class Sitting(models.Model):
     has_dataset = models.BooleanField(default=False)
     is_final = models.BooleanField(default=False)
     speech_data = models.TextField(default="[]")  # TODO: remove null=True
+    last_updated = models.DateTimeField(auto_now=True)
+    last_updated_by = models.ForeignKey(
+        HansardUser, on_delete=models.SET_NULL, null=True
+    )
 
     class Meta:
         db_table = "sitting"
+
+
+class SpeechChunk(models.Model):
+    """Model for 10 min speech chunks"""
+
+    speech_chunk_id = models.AutoField(primary_key=True)
+    sitting = models.ForeignKey(Sitting, on_delete=models.CASCADE)
+    status = models.BooleanField(default=False)
+    start_time = models.TimeField()
+    last_updated = models.DateTimeField(auto_now=True)
+    last_updated_by = models.ForeignKey(
+        HansardUser, on_delete=models.SET_NULL, null=True
+    )
+
+    class Meta:
+        db_table = "speech_chunk"
+        # unique_together = (("sitting", "index"),)
 
 
 class Speech(models.Model):
@@ -64,7 +120,8 @@ class Speech(models.Model):
     speech_id = models.AutoField(primary_key=True)
     sitting = models.ForeignKey(
         Sitting, on_delete=models.CASCADE, null=True
-    )  # TEMP null=True
+    )  # TODO: remove null=True; speeches will always be part of a sitting
+    speech_chunk = models.ForeignKey(SpeechChunk, on_delete=models.CASCADE, null=True)
     index = models.IntegerField()
     # TODO: map this to author table
     speaker = models.CharField(max_length=255, null=True)

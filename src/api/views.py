@@ -2,6 +2,7 @@ from django.http import (
     HttpResponseNotFound,
     HttpResponseBadRequest,
     JsonResponse,
+    HttpResponse,
 )
 from django.views import View
 from django.db.models import (
@@ -22,7 +23,9 @@ from django.views.decorators.cache import cache_page
 from django.core.paginator import Paginator, EmptyPage
 from django.contrib.postgres.search import SearchHeadline, SearchQuery
 
+from rest_framework.exceptions import MethodNotAllowed
 from rest_framework.views import APIView
+from rest_framework import permissions, viewsets, status
 
 import ast
 import json
@@ -35,11 +38,18 @@ from .models import (
     Sitting,
     ParliamentaryCycle,
     Speech,
+    SpeechChunk,
     Author,
     AuthorHistory,
     Attendance,
+    HansardUser,
 )
-from .serializers import SittingSerializer
+from .serializers import (
+    SittingSerializer,
+    ParliamentaryCycleSerializer,
+    HansardUserSerializer,
+    SpeechChunkSerializer,
+)
 
 WINDOW_CHAR_SIZE = 120
 DEFAULT_PAGE_SIZE = 9
@@ -47,35 +57,35 @@ TOP_K_FREQ = 20
 TOP_N_SPEAKERS = 5
 
 
-class HansardView(APIView):
-    """
-    Return speeches and metadata for a single sitting.
-    """
+# class HansardView(APIView):
+#     """
+#     Return speeches and metadata for a single sitting.
+#     """
 
-    def get(self, request) -> JsonResponse:
-        house = request.query_params.get("house")
-        house_int = ParliamentaryCycle.get_integer_value(house)
-        if house_int is None:
-            return HttpResponseBadRequest("House type not valid.")
+#     def get(self, request) -> JsonResponse:
+#         house = request.query_params.get("house")
+#         house_int = ParliamentaryCycle.get_integer_value(house)
+#         if house_int is None:
+#             return HttpResponseBadRequest("House type not valid.")
 
-        date = request.query_params.get("date")
-        try:
-            date_dt = datetime.datetime.strptime(date, "%Y-%m-%d")
-        except ValueError:
-            return HttpResponseBadRequest(
-                "Invalid date format. Date should be in YYYY-MM-DD format."
-            )
+#         date = request.query_params.get("date")
+#         try:
+#             date_dt = datetime.datetime.strptime(date, "%Y-%m-%d")
+#         except ValueError:
+#             return HttpResponseBadRequest(
+#                 "Invalid date format. Date should be in YYYY-MM-DD format."
+#             )
 
-        try:
-            sitting = Sitting.objects.get(date=date_dt, cycle__house=house_int)
-        except Sitting.DoesNotExist:
-            return HttpResponseNotFound("Sitting ID does not exist.")
+#         try:
+#             sitting = Sitting.objects.get(date=date_dt, cycle__house=house_int)
+#         except Sitting.DoesNotExist:
+#             return HttpResponseNotFound("Sitting ID does not exist.")
 
-        data = {
-            "meta": SittingSerializer(sitting).data,
-            "speeches": json.loads(sitting.speech_data),
-        }
-        return JsonResponse(data)
+#         data = {
+#             "meta": SittingSerializer(sitting).data,
+#             "speeches": json.loads(sitting.speech_data),
+#         }
+#         return JsonResponse(data)
 
 
 def handle_search_params(request):
@@ -503,3 +513,141 @@ class AttendanceView(APIView):
             "tab_party": dfa_party.to_dict(orient="records"),
         }
         return JsonResponse(res)
+
+
+class IsAdminUser(permissions.BasePermission):
+    message = "Only admin users can access this."
+
+    def has_permission(self, request, view):
+        return request.user.is_authenticated and request.user.role == "admin"
+
+
+class IsEditorUser(permissions.BasePermission):
+    def has_permission(self, request, view):
+        return request.user.is_authenticated and request.user.role == "editor"
+
+
+class ParliamentaryCycleViewSet(viewsets.ModelViewSet):
+    queryset = ParliamentaryCycle.objects.all()
+    serializer_class = ParliamentaryCycleSerializer
+    # permission_classes = [permissions.IsAuthenticated]
+
+    # create new cycle
+
+
+class SittingViewSet(viewsets.ModelViewSet):
+    """
+    This ViewSet automatically provides `list`, `create`, `retrieve`,
+    `update` and `destroy` actions.
+
+    Additionally we also provide an extra `highlight` action.
+    """
+
+    queryset = Sitting.objects.all()
+    serializer_class = SittingSerializer
+
+    def get_permissions(self):
+        if self.action == "create":
+            permission_classes = [IsAdminUser | IsEditorUser]
+
+        return [permission() for permission in permission_classes]
+
+    def get_current_user(self, request):
+        return request.user
+
+    # used by hansard catalogue viewer
+    def retrieve(self, request, house, date):
+        queryset = self.get_queryset()
+        house_int = ParliamentaryCycle.get_integer_value(house)
+        sitting = queryset.get(cycle__house=house_int, date=date)
+        data = {
+            "meta": SittingSerializer(sitting).data,
+            "speeches": json.loads(sitting.speech_data),
+        }
+        return JsonResponse(data)
+
+    # TODO: integrate catalague viewer with Sittings list view
+
+    def create(self, request, *args, **kwargs):
+        # create a new sitting for the first time
+        current_user = self.get_current_user(request)
+        request.data["last_updated_by"] = current_user
+
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        self.perform_create(serializer)
+
+        # create 10 min chunks based on start and end time
+        start_time = serializer.data["start_time"]
+        end_time = serializer.data["end_time"]
+        start_time_dt = datetime.datetime.strptime(start_time, "%H:%M")
+        end_time_dt = datetime.datetime.strptime(end_time, "%H:%M")
+        timestamps = pd.date_range(
+            start=start_time_dt, end=end_time_dt, freq="10min"
+        ).time
+        chunks = []
+        for ts in timestamps:
+            chunks.append(
+                SpeechChunk(
+                    sitting_id=serializer.data["sitting_id"],
+                    timestamp=ts,
+                )
+            )
+        SpeechChunk.objects.bulk_create(chunks)
+
+        headers = self.get_success_headers(serializer.data)
+        return HttpResponse(
+            serializer.data, status=status.HTTP_201_CREATED, headers=headers
+        )
+
+
+class SpeechChunkViewSet(viewsets.ModelViewSet):
+    """
+    Only updates via API
+    """
+
+    queryset = SpeechChunk.objects.all()
+    serializer_class = SpeechChunkSerializer
+    permission_classes = [permissions.IsAuthenticated]
+
+    # can be updated by reporters and above, everyone except guests
+
+    def create(self, request, *args, **kwargs):
+        raise MethodNotAllowed("POST")
+
+    def update(self, request, *args, **kwargs):
+        current_user = self.get_current_user(request)
+        request.data["last_updated_by"] = current_user
+
+        return super().create(request, *args, **kwargs)
+
+    def get_current_user(self, request):
+        return request.user
+
+
+class HansardUserViewSet(viewsets.ModelViewSet):
+    queryset = HansardUser.objects.all()
+    serializer_class = HansardUserSerializer
+
+    def get_permissions(self):
+        if self.action == "create":
+            # anyone authenticated can their own user record
+            permission_classes = [permissions.IsAuthenticated]
+        elif self.action in ["update", "partial_update"]:
+            # only admin and editor can update user records
+            permission_classes = [IsAdminUser | IsEditorUser]
+        else:
+            permission_classes = [permissions.IsAuthenticated]
+        return [permission() for permission in permission_classes]
+
+    def update(self, request, *args, **kwargs):
+        # only admins can update their own roles and those of editors
+        if request.user.role != "admin" and request.data.get("role") in [
+            "admin",
+            "editor",
+        ]:
+            return HttpResponseBadRequest(
+                "Only admins can update their own role or the role of editors."
+            )
+        # editors can update the rest, so no further checks needed
+        return super().update(request, *args, **kwargs)
