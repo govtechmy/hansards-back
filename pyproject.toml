@@ -15,7 +15,8 @@ dependencies = [
     "django-extensions",
     "django-redis",
     "scikit-learn",
-    "django-cors-headers"
+    "django-cors-headers",
+    "django-postgres-copy"
 ]
 
 [project.optional-dependencies]
