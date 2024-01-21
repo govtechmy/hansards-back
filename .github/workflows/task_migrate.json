@@ -1,0 +1,67 @@
+{
+    "containerDefinitions": [
+        {
+            "name": "HansardsMigrationContainer",
+            "image": "hansards-migrate-prod",
+            "cpu": 0,
+            "portMappings": [],
+            "essential": true,
+            "environment": [],
+            "environmentFiles": [],
+            "mountPoints": [],
+            "volumesFrom": [],
+            "secrets": [
+                {
+                    "name": "ALLOWED_HOSTS",
+                    "valueFrom": "/hansards-back/staging/ALLOWED_HOSTS"
+                },
+                {
+                    "name": "CSRF_TRUSTED_ORIGINS",
+                    "valueFrom": "/hansards-back/staging/CSRF_TRUSTED_ORIGINS"
+                },
+                {
+                    "name": "DATABASE_URL",
+                    "valueFrom": "/hansards-back/staging/DATABASE_URL"
+                },
+                {
+                    "name": "DEBUG",
+                    "valueFrom": "/hansards-back/staging/DEBUG"
+                },
+                {
+                    "name": "SECRET_KEY",
+                    "valueFrom": "/hansards-back/staging/SECRET_KEY"
+                }
+            ],
+            "ulimits": [],
+            "logConfiguration": {
+                "logDriver": "awslogs",
+                "options": {
+                    "awslogs-create-group": "true",
+                    "awslogs-group": "/ecs/HansardsProdMigrationTaskDefinition",
+                    "awslogs-region": "ap-southeast-1",
+                    "awslogs-stream-prefix": "ecs"
+                },
+                "secretOptions": []
+            }
+        }
+    ],
+    "family": "HansardsProdMigrationTaskDefinition",
+    "taskRoleArn": "HansardsECSTaskExecutionRole",
+    "executionRoleArn": "ecsTaskExecutionRole",
+    "networkMode": "awsvpc",
+    "volumes": [],
+    "placementConstraints": [],
+    "compatibilities": [
+        "EC2",
+        "FARGATE"
+    ],
+    "requiresCompatibilities": [
+        "EC2"
+    ],
+    "cpu": "1024",
+    "memory": "3072",
+    "runtimePlatform": {
+        "cpuArchitecture": "X86_64",
+        "operatingSystemFamily": "LINUX"
+    }
+}

@@ -1,4 +1,6 @@
 from django.http import HttpResponse
+from django.db import DEFAULT_DB_ALIAS, connections
+from django.db.migrations.executor import MigrationExecutor
 
 
 class HealthCheckMiddleware:
@@ -7,5 +9,10 @@ class HealthCheckMiddleware:
 
     def __call__(self, request):
         if request.path == "/health":
-            return HttpResponse("ok v0.2")
+            # check DB for pending migrations, if any health check will fail
+            # and ECS will pause deployment task until migration task is complete
+            executor = MigrationExecutor(connections[DEFAULT_DB_ALIAS])
+            plan = executor.migration_plan(executor.loader.graph.leaf_nodes())
+            status = 503 if plan else 200
+            return HttpResponse(status=status)
         return self.get_response(request)
