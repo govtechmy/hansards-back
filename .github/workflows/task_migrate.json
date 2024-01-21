@@ -12,10 +12,6 @@
             "volumesFrom": [],
             "secrets": [
                 {
-                    "name": "ALLOWED_HOSTS",
-                    "valueFrom": "/hansards-back/staging/ALLOWED_HOSTS"
-                },
-                {
                     "name": "CSRF_TRUSTED_ORIGINS",
                     "valueFrom": "/hansards-back/staging/CSRF_TRUSTED_ORIGINS"
                 },
@@ -28,8 +24,16 @@
                     "valueFrom": "/hansards-back/staging/DEBUG"
                 },
                 {
+                    "name": "ELASTICACHE_ENDPOINT",
+                    "valueFrom": "/hansards-back/staging/ELASTICACHE_ENDPOINT"
+                },
+                {
                     "name": "SECRET_KEY",
                     "valueFrom": "/hansards-back/staging/SECRET_KEY"
+                },
+                {
+                    "name": "ALLOWED_HOSTS",
+                    "valueFrom": "/hansards-back/staging/ALLOWED_HOSTS"
                 }
             ],
             "ulimits": [],
@@ -51,10 +55,6 @@
     "networkMode": "awsvpc",
     "volumes": [],
     "placementConstraints": [],
-    "compatibilities": [
-        "EC2",
-        "FARGATE"
-    ],
     "requiresCompatibilities": [
         "EC2"
     ],
