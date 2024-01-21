@@ -98,14 +98,23 @@ jobs:
           container-name: ${{ env.MIGRATION_CONTAINER_NAME }}
           image: ${{ steps.build-migration-image.outputs.image }}
 
-      - name: Run migration container
-        id: run-migration-task
-        uses: geekcell/github-action-aws-ecs-run-task@v3.0.0
+      - name: Run more Migrations
+        uses: noelzubin/aws-ecs-run-task@v1.0
         with:
-          cluster: ${{ env.ECS_CLUSTER }}
+          cluster: staging
           task-definition: ${{ steps.migration-task-def.outputs.task-definition }}
-          subnet-ids: subnet-0d888089fccec56d0
-          security-group-ids: sg-05f24035cc2a2644d
+          subnets: subnet-0d888089fccec56d0
+          security-groups: sg-05f24035cc2a2644d
+          assign-public-ip: DISABLED
+
+      # - name: Run migration container
+      #   id: run-migration-task
+      #   uses: geekcell/github-action-aws-ecs-run-task@v3.0.0
+      #   with:
+      #     cluster: ${{ env.ECS_CLUSTER }}
+      #     task-definition: ${{ steps.migration-task-def.outputs.task-definition }}
+      #     subnet-ids: subnet-0d888089fccec56d0
+      #     security-group-ids: sg-05f24035cc2a2644d
 
       # - name: Run Migration Task on Amazon ECS
       #   uses: smitp/amazon-ecs-run-task@v1
