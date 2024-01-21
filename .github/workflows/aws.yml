@@ -101,7 +101,7 @@ jobs:
       - name: Run more Migrations
         uses: noelzubin/aws-ecs-run-task@v1.0
         with:
-          cluster: staging
+          cluster: ${{ env.ECS_CLUSTER }}
           task-definition: ${{ steps.migration-task-def.outputs.task-definition }}
           subnets: subnet-0d888089fccec56d0
           security-groups: sg-05f24035cc2a2644d
