@@ -53,7 +53,7 @@
     "taskRoleArn": "HansardsECSTaskExecutionRole",
     "executionRoleArn": "ecsTaskExecutionRole",
     "networkMode": "awsvpc",
-    "networkConfiguration": {
+    "awsvpcConfiguration": {
         "subnets": [
             "subnet-0d888089fccec56d0",
             "subnet-0fa9e837deeb019e3",
