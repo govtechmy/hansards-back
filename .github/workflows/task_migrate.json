@@ -7,10 +7,13 @@
             "portMappings": [],
             "essential": true,
             "environment": [],
-            "environmentFiles": [],
             "mountPoints": [],
             "volumesFrom": [],
             "secrets": [
+                {
+                    "name": "ALLOWED_HOSTS",
+                    "valueFrom": "/hansards-back/staging/ALLOWED_HOSTS"
+                },
                 {
                     "name": "CSRF_TRUSTED_ORIGINS",
                     "valueFrom": "/hansards-back/staging/CSRF_TRUSTED_ORIGINS"
@@ -30,13 +33,8 @@
                 {
                     "name": "SECRET_KEY",
                     "valueFrom": "/hansards-back/staging/SECRET_KEY"
-                },
-                {
-                    "name": "ALLOWED_HOSTS",
-                    "valueFrom": "/hansards-back/staging/ALLOWED_HOSTS"
                 }
             ],
-            "ulimits": [],
             "logConfiguration": {
                 "logDriver": "awslogs",
                 "options": {
@@ -56,8 +54,12 @@
     "volumes": [],
     "placementConstraints": [],
     "requiresCompatibilities": [
-        "EC2"
+        "FARGATE"
     ],
-    "cpu": "1024",
-    "memory": "3072"
+    "cpu": "512",
+    "memory": "1024",
+    "runtimePlatform": {
+        "cpuArchitecture": "X86_64",
+        "operatingSystemFamily": "LINUX"
+    }
 }

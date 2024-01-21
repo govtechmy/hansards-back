@@ -98,7 +98,7 @@ jobs:
           container-name: ${{ env.MIGRATION_CONTAINER_NAME }}
           image: ${{ steps.build-migration-image.outputs.image }}
 
-      - name: Run more Migrations
+      - name: Run migration container
         uses: noelzubin/aws-ecs-run-task@v1.0
         with:
           cluster: ${{ env.ECS_CLUSTER }}
@@ -123,14 +123,6 @@ jobs:
       #     cluster: ${{ env.ECS_CLUSTER }}
       #     count: 1
       #     wait-for-finish: false
-
-      # - name: Deploy Amazon ECS migration task definition
-      #   uses: aws-actions/amazon-ecs-deploy-task-definition@v1
-      #   with:
-      #     task-definition: ${{ steps.migration-task-def.outputs.task-definition }}
-      #     service: ${{ env.ECS_SERVICE }}
-      #     cluster: ${{ env.ECS_CLUSTER }}
-      #     force-new-deployment: true
 
       - name: Fill in the new image ID in the Amazon ECS task definition
         id: task-def
