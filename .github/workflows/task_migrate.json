@@ -47,7 +47,6 @@
             }
         }
     ],
-    "family": "HansardsProdMigrationTaskDefinition",
     "taskRoleArn": "HansardsECSTaskExecutionRole",
     "executionRoleArn": "ecsTaskExecutionRole",
     "networkMode": "awsvpc",
