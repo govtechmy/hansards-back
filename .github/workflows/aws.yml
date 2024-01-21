@@ -98,17 +98,25 @@ jobs:
           container-name: ${{ env.MIGRATION_CONTAINER_NAME }}
           image: ${{ steps.build-migration-image.outputs.image }}
 
-      - name: Run migration container
-        id: run-migration-task
-        uses: geekcell/github-action-aws-ecs-run-task@v3.0.0
+      # - name: Run migration container
+      #   id: run-migration-task
+      #   uses: geekcell/github-action-aws-ecs-run-task@v3.0.0
+      #   with:
+      #     cluster: ${{ env.ECS_CLUSTER }}
+      #     task-definition: ${{ steps.migration-task-def.outputs.task-definition }}
+      #     subnet-ids: |
+      #       subnet-0d888089fccec56d0
+      #       subnet-0fa9e837deeb019e3
+      #       subnet-0181a0e463c6920e0
+      #     security-group-ids: sg-05f24035cc2a2644d
+
+      - name: Run Migration Task on Amazon ECS
+        uses: smitp/amazon-ecs-run-task@v1
         with:
-          cluster: ${{ env.ECS_CLUSTER }}
           task-definition: ${{ steps.migration-task-def.outputs.task-definition }}
-          subnet-ids: |
-            subnet-0d888089fccec56d0
-            subnet-0fa9e837deeb019e3
-            subnet-0181a0e463c6920e0
-          security-group-ids: sg-05f24035cc2a2644d
+          cluster: ${{ env.ECS_CLUSTER }}
+          count: 1
+          wait-for-finish: false
 
       # - name: Deploy Amazon ECS migration task definition
       #   uses: aws-actions/amazon-ecs-deploy-task-definition@v1

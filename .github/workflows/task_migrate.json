@@ -53,6 +53,17 @@
     "taskRoleArn": "HansardsECSTaskExecutionRole",
     "executionRoleArn": "ecsTaskExecutionRole",
     "networkMode": "awsvpc",
+    "networkConfiguration": {
+        "subnets": [
+            "subnet-0d888089fccec56d0",
+            "subnet-0fa9e837deeb019e3",
+            "subnet-0181a0e463c6920e0"
+        ],
+        "securityGroups": [
+            "sg-05f24035cc2a2644d"
+        ],
+        "assignPublicIp": "DISABLED"
+    },
     "volumes": [],
     "placementConstraints": [],
     "requiresCompatibilities": [
