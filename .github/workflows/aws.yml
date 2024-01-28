@@ -102,6 +102,7 @@ jobs:
         run: |
           aws ecs run-task --cluster ${{ env.ECS_CLUSTER }} \
           --task-definition ${{ steps.migration-task-def.outputs.task-definition }} \
+          --project-name HansardsProdMigrationTaskDefinition \
           --network-configuration '{ "awsvpcConfiguration": { "assignPublicIp":"ENABLED", "securityGroups": ["sg-05f24035cc2a2644d"], "subnets": ["subnet-0d888089fccec56d0"]}}'
 
       # - name: Run migration container
