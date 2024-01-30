@@ -94,11 +94,16 @@ def handle_search_params(request):
     house_int = ParliamentaryCycle.get_integer_value(house)
     filter_obj &= Q(sitting__cycle__house=house_int)
     date_start = request.query_params.get("start_date", term_start_date)
+    if type(date_start) == str:
+        date_start = datetime.datetime.strptime(date_start, "%Y-%m-%d").date()
     filter_obj &= Q(sitting__date__gte=date_start)
     date_end = request.query_params.get("end_date", datetime.date.today())
     filter_obj &= Q(sitting__date__lte=date_end)
 
     window_size = int(request.query_params.get("window_size", WINDOW_CHAR_SIZE))
+
+    # calculate query period size for chart handling
+    period_window_size = (date_end - date_start).days
 
     # common filters: party, sex, age-group, ethnicity, state
     party = request.query_params.get("party")
@@ -111,13 +116,15 @@ def handle_search_params(request):
     if query:
         query = query.lower().strip()
         filter_obj &= Q(speech_vector=SearchQuery(query, config="english"))
+        # partial matching to cover corner cases
+        # filter_obj |= Q(speech_vector=SearchQuery(query + ":*", search_type="raw"))
 
     # if MP id exists: specific MP search (who said what?)
     # mp_id = request.query_params.get("mp_id")
     # if mp_id:
     #     filter_obj &= Q(speaker_id=mp_id)
 
-    return filter_obj, window_size, query
+    return filter_obj, window_size, query, period_window_size
 
 
 class SearchPlotView(APIView):
@@ -128,7 +135,7 @@ class SearchPlotView(APIView):
 
     @method_decorator(cache_page(60 * 60 * 2))
     def get(self, request):
-        filters, _, query = handle_search_params(request)
+        filters, _, query, period_window_size = handle_search_params(request)
         queryset = Speech.objects.filter(filters)
 
         if query:
@@ -172,10 +179,16 @@ class SearchPlotView(APIView):
 
         dfc = pd.DataFrame(chart_data)
         dfc["date"] = pd.to_datetime(dfc.date)
-        # # fill missing dates
-        dfc = dfc.set_index("date").resample("D").asfreq()
+        # resample by month if query period longer than 3 years
+        resampling_freq = "D" if period_window_size < 1095 else "M"
+        dfc = dfc.set_index("date").resample(resampling_freq).asfreq()
+        # fill missing dates
         dfc = dfc.fillna(0).astype(int).reset_index()
-        dfc["date"] = dfc.date.dt.strftime("%Y-%m-%d")
+        dfc["date"] = (
+            dfc.date.dt.strftime("%Y-%m-%d")
+            if period_window_size < 1095
+            else dfc.date.dt.strftime("%Y-%m")
+        )
         res = {
             "chart_data": dfc.to_dict(orient="list"),
             "total_results": int(dfc["freq"].sum()),
@@ -195,10 +208,12 @@ class SearchResultsList(APIView):
 
     # @method_decorator(cache_page(60 * 60 * 2))
     def get(self, request) -> JsonResponse:
-        filters, window_size, query = handle_search_params(request)
+        filters, window_size, query, _ = handle_search_params(request)
 
         queryset = Speech.objects.filter(filters)
         if query:
+            # Note: ts_headline uses the original document, not a tsvector summary,
+            # so it can be slow and should be used with care.
             search_headline = SearchHeadline(
                 "speech",
                 query,
@@ -206,6 +221,7 @@ class SearchResultsList(APIView):
                 stop_sel="==",
                 min_words=window_size - 10,
                 max_words=window_size,
+                config="english",
             )
             queryset = queryset.annotate(headline=search_headline)
 
