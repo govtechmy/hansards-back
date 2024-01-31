@@ -98,6 +98,8 @@ def handle_search_params(request):
         date_start = datetime.datetime.strptime(date_start, "%Y-%m-%d").date()
     filter_obj &= Q(sitting__date__gte=date_start)
     date_end = request.query_params.get("end_date", datetime.date.today())
+    if type(date_end) == str:
+        date_end = datetime.datetime.strptime(date_end, "%Y-%m-%d").date()
     filter_obj &= Q(sitting__date__lte=date_end)
 
     window_size = int(request.query_params.get("window_size", WINDOW_CHAR_SIZE))
