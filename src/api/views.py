@@ -78,6 +78,21 @@ class HansardView(APIView):
         return JsonResponse(data)
 
 
+def filter_authors_by_age_group(age_group):
+    current_year = datetime.datetime.now().year
+
+    if age_group == "70+":
+        start_year = 0
+        end_year = current_year - 70
+    else:
+        start_year = current_year - int(age_group.split("-")[1])
+        end_year = current_year - int(age_group.split("-")[0])
+
+    # Filter based on calculated year range
+    age_group_filter = Q(speaker__author__birth_year__range=(start_year, end_year))
+    return age_group_filter
+
+
 def handle_search_params(request):
     # TODO: cache this
     max_term = ParliamentaryCycle.objects.aggregate(Max("term"))["term__max"]
@@ -110,8 +125,17 @@ def handle_search_params(request):
     # common filters: party, sex, age-group, ethnicity, state
     party = request.query_params.get("party")
     if party:
-        filter_obj &= Q(author__party=party)
-    # TODO: fill up the rest of the filters
+        filter_obj &= Q(speaker__party=party)
+    age_group = request.query_params.get("age_group")
+    if age_group:
+        filter_obj &= filter_authors_by_age_group(age_group)
+    sex = request.query_params.get("sex")
+    if sex:
+        filter_obj &= Q(speaker__author_sex=sex)
+    ethnicity = request.query_params.get("ethnicity")
+    if ethnicity:
+        # bumiputera, chinese, indian, others
+        filter_obj &= Q(speaker__author__ethnicity=ethnicity)
 
     # if q exists: keyword search (what did who say?)
     query = request.query_params.get("q")
@@ -121,10 +145,10 @@ def handle_search_params(request):
         # partial matching to cover corner cases
         # filter_obj |= Q(speech_vector=SearchQuery(query + ":*", search_type="raw"))
 
-    # if MP id exists: specific MP search (who said what?)
-    # mp_id = request.query_params.get("mp_id")
-    # if mp_id:
-    #     filter_obj &= Q(speaker_id=mp_id)
+    # if UID exists: specific MP search (who said what?)
+    speaker_uid = request.query_params.get("uid")
+    if speaker_uid:
+        filter_obj &= Q(speaker__author__new_author_id=int(speaker_uid))
 
     return filter_obj, window_size, query, period_window_size
 
@@ -208,11 +232,22 @@ class SearchResultsList(APIView):
     Sorted by recency.
     """
 
-    # @method_decorator(cache_page(60 * 60 * 2))
+    @method_decorator(cache_page(60 * 60 * 2))
     def get(self, request) -> JsonResponse:
         filters, window_size, query, _ = handle_search_params(request)
 
         queryset = Speech.objects.filter(filters)
+
+        query_values = [
+            "index",
+            "speaker__author__name",
+            "speech",
+            "timestamp",
+            "sitting__date",
+            "sitting__cycle__term",
+            "sitting__cycle__session",
+            "sitting__cycle__meeting",
+        ]
         if query:
             # Note: ts_headline uses the original document, not a tsvector summary,
             # so it can be slow and should be used with care.
@@ -226,18 +261,9 @@ class SearchResultsList(APIView):
                 config="english",
             )
             queryset = queryset.annotate(headline=search_headline)
+            query_values += ["headline"]
 
-        queryset = queryset.order_by("-sitting__date").values(
-            "index",
-            "speaker",
-            "speech",
-            "timestamp",
-            "sitting__date",
-            "sitting__cycle__term",
-            "sitting__cycle__session",
-            "sitting__cycle__meeting",
-            "headline",
-        )
+        queryset = queryset.order_by("-sitting__date").values(*query_values)
         if not queryset:
             return HttpResponseNotFound("No speeches found with the given query.")
 
@@ -259,10 +285,12 @@ class SearchResultsList(APIView):
             speech_list.append(
                 {
                     "index": speech["index"],
-                    "speaker": speech["speaker"],
-                    "trimmed_speech": speech[
-                        "headline"
-                    ],  # TODO: only for keyword search
+                    "speaker": speech["speaker__author__name"],
+                    "trimmed_speech": (
+                        speech["headline"]
+                        if query
+                        else speech["speech"][:window_size] + "..."
+                    ),
                     "sitting": {
                         "date": speech["sitting__date"],
                         "term": speech["sitting__cycle__term"],
@@ -275,9 +303,9 @@ class SearchResultsList(APIView):
             "results": speech_list,
             "count": paginator.count,
             "next": results.next_page_number() if results.has_next() else None,
-            "previous": results.previous_page_number()
-            if results.has_previous()
-            else None,
+            "previous": (
+                results.previous_page_number() if results.has_previous() else None
+            ),
         }
         return JsonResponse(res)
 

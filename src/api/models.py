@@ -58,37 +58,6 @@ class Sitting(models.Model):
         db_table = "sitting"
 
 
-class Speech(models.Model):
-    """Model for speeches made in parliament."""
-
-    speech_id = models.AutoField(primary_key=True)
-    sitting = models.ForeignKey(
-        Sitting, on_delete=models.CASCADE, null=True
-    )  # TEMP null=True
-    index = models.IntegerField()
-    # TODO: map this to author table
-    speaker = models.CharField(max_length=255, null=True)
-    timestamp = models.CharField(max_length=10)  # should this be a datetime? or 1000
-    speech = models.TextField(null=True)
-    speech_vector = SearchVectorField(null=True)
-    speech_tokens = ArrayField(models.TextField(), default=list)
-    # word_freq = models.TextField(null=True) # KIV
-    length = models.IntegerField(default=0)
-    level_1 = models.TextField(null=True)
-    level_2 = models.TextField(null=True)
-    level_3 = models.TextField(null=True)
-    is_annotation = models.BooleanField(default=False)
-
-    objects = CopyManager()
-
-    class Meta:
-        db_table = "speech"
-        indexes = [
-            GinIndex(fields=["speech_vector"]),
-        ]
-        unique_together = (("sitting", "index"),)
-
-
 class Author(models.Model):
     """
     Model for author of speeches: MPs and ADUNs.
@@ -131,6 +100,37 @@ class AuthorHistory(models.Model):
 
     class Meta:
         db_table = "author_history"
+
+
+class Speech(models.Model):
+    """Model for speeches made in parliament."""
+
+    speech_id = models.AutoField(primary_key=True)
+    sitting = models.ForeignKey(
+        Sitting, on_delete=models.CASCADE, null=True
+    )  # TEMP null=True
+    index = models.IntegerField()
+    # speaker has to be linked to author_history due to party changes
+    speaker = models.ForeignKey(AuthorHistory, on_delete=models.CASCADE, null=True)
+    timestamp = models.CharField(max_length=10)  # should this be a datetime? or 1000
+    speech = models.TextField(null=True)
+    speech_vector = SearchVectorField(null=True)
+    speech_tokens = ArrayField(models.TextField(), default=list)
+    # word_freq = models.TextField(null=True) # KIV
+    length = models.IntegerField(default=0)
+    level_1 = models.TextField(null=True)
+    level_2 = models.TextField(null=True)
+    level_3 = models.TextField(null=True)
+    is_annotation = models.BooleanField(default=False)
+
+    objects = CopyManager()
+
+    class Meta:
+        db_table = "speech"
+        indexes = [
+            GinIndex(fields=["speech_vector"]),
+        ]
+        unique_together = (("sitting", "index"),)
 
 
 class Attendance(models.Model):
