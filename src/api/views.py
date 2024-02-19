@@ -81,7 +81,7 @@ class HansardView(APIView):
 def filter_authors_by_age_group(age_group):
     current_year = datetime.datetime.now().year
 
-    if age_group == "70+":
+    if age_group == "70":
         start_year = 0
         end_year = current_year - 70
     else:
@@ -232,7 +232,7 @@ class SearchResultsList(APIView):
     Sorted by recency.
     """
 
-    @method_decorator(cache_page(60 * 60 * 2))
+    # @method_decorator(cache_page(60 * 60 * 2))
     def get(self, request) -> JsonResponse:
         filters, window_size, query, _ = handle_search_params(request)
 
