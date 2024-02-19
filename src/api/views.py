@@ -131,7 +131,7 @@ def handle_search_params(request):
         filter_obj &= filter_authors_by_age_group(age_group)
     sex = request.query_params.get("sex")
     if sex:
-        filter_obj &= Q(speaker__author_sex=sex)
+        filter_obj &= Q(speaker__author__sex=sex)
     ethnicity = request.query_params.get("ethnicity")
     if ethnicity:
         # bumiputera, chinese, indian, others
