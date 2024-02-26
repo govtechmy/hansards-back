@@ -181,11 +181,14 @@ class SearchPlotView(APIView):
 
         # calculate top N speakers
         top_speakers = (
-            queryset.values("speaker")
+            queryset.values("speaker__author__new_author_id")
             .annotate(count=Count("speaker"))
             .order_by("-count")[:TOP_N_SPEAKERS]
         )
-        top_speakers_list = [{row["speaker"]: row["count"]} for row in top_speakers]
+        top_speakers_list = [
+            {row["speaker__author__new_author_id"]: row["count"]}
+            for row in top_speakers
+        ]
 
         # calculate top word frequencies for word bubble
         subcorpus = queryset.annotate(
