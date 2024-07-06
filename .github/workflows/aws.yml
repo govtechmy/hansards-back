@@ -98,6 +98,9 @@ jobs:
           container-name: ${{ env.MIGRATION_CONTAINER_NAME }}
           image: ${{ steps.build-migration-image.outputs.image }}
 
+      - name: Echo task definition
+        run: echo ${{ steps.migration-task-def.outputs.task-definition }}
+
       - name: Run Migration Task
         run: |
           aws ecs run-task --cluster ${{ env.ECS_CLUSTER }} \
