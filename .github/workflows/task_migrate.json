@@ -39,7 +39,7 @@
                 "logDriver": "awslogs",
                 "options": {
                     "awslogs-create-group": "true",
-                    "awslogs-group": "/ecs/HansardsProdMigrateTaskDef",
+                    "awslogs-group": "/ecs/HansardsProdMigrationTaskDefinition",
                     "awslogs-region": "ap-southeast-1",
                     "awslogs-stream-prefix": "ecs"
                 },
@@ -47,7 +47,7 @@
             }
         }
     ],
-    "family": "HansardsProdMigrateTaskDef",
+    "family": "HansardsProdMigrationTaskDefinition",
     "taskRoleArn": "HansardsECSTaskExecutionRole",
     "executionRoleArn": "ecsTaskExecutionRole",
     "networkMode": "awsvpc",

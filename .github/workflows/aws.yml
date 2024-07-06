@@ -38,7 +38,7 @@ env:
   ECS_CLUSTER: HansardStagingCluster
   ECS_TASK_DEFINITION: .github/workflows/task.json
   ECS_MIGRATION_TASK_DEFINITION: .github/workflows/task_migrate.json
-  ECS_MIGRATION_TASK_FAMILY: HansardsProdMigrateTaskDef
+  ECS_MIGRATION_TASK_FAMILY: HansardsProdMigrationTaskDefinition
   CONTAINER_NAME: HansardsContainer
   MIGRATION_CONTAINER_NAME: HansardsMigrationContainer
 
