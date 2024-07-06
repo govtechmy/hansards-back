@@ -38,6 +38,7 @@ env:
   ECS_CLUSTER: HansardStagingCluster
   ECS_TASK_DEFINITION: .github/workflows/task.json
   ECS_MIGRATION_TASK_DEFINITION: .github/workflows/task_migrate.json
+  ECS_MIGRATION_TASK_FAMILY: HansardsProdMigrateTaskDef
   CONTAINER_NAME: HansardsContainer
   MIGRATION_CONTAINER_NAME: HansardsMigrationContainer
 
@@ -101,7 +102,7 @@ jobs:
       - name: Run Migration Task
         run: |
           aws ecs run-task --cluster ${{ env.ECS_CLUSTER }} \
-          --task-definition ${{ env.ECS_MIGRATION_TASK_DEFINITION }} \
+          --task-definition ${{ env.ECS_MIGRATION_TASK_FAMILY }} \
           --network-configuration '{ "awsvpcConfiguration": { "assignPublicIp":"ENABLED", "securityGroups": ["sg-05f24035cc2a2644d"], "subnets": ["subnet-0d888089fccec56d0"]}}'
 
       # - name: Run migration container
