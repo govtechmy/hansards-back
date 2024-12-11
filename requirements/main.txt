@@ -4,15 +4,15 @@
 #
 #    pip-compile --output-file=requirements/main.txt pyproject.toml
 #
-annotated-types==0.6.0
+annotated-types==0.7.0
     # via pydantic
-asgiref==3.7.2
+asgiref==3.8.1
     # via
     #   django
     #   django-cors-headers
-dj-database-url==2.1.0
+dj-database-url==2.3.0
     # via hansards-back (pyproject.toml)
-django==5.0.1
+django==5.1.4
     # via
     #   dj-database-url
     #   django-cors-headers
@@ -20,67 +20,65 @@ django==5.0.1
     #   django-redis
     #   djangorestframework
     #   hansards-back (pyproject.toml)
-django-cors-headers==4.3.1
+django-cors-headers==4.6.0
     # via hansards-back (pyproject.toml)
 django-extensions==3.2.3
     # via hansards-back (pyproject.toml)
-django-postgres-copy==2.7.4
+django-postgres-copy==2.7.6
     # via hansards-back (pyproject.toml)
 django-redis==5.4.0
     # via hansards-back (pyproject.toml)
-djangorestframework==3.14.0
+djangorestframework==3.15.2
     # via hansards-back (pyproject.toml)
-gunicorn==21.2.0
+gunicorn==23.0.0
     # via hansards-back (pyproject.toml)
-joblib==1.3.2
+joblib==1.4.2
     # via scikit-learn
-numpy==1.26.3
+numpy==2.2.0
     # via
     #   pandas
     #   scikit-learn
     #   scipy
-packaging==23.2
+packaging==24.2
     # via gunicorn
-pandas==2.1.4
+pandas==2.2.3
     # via hansards-back (pyproject.toml)
-psycopg2-binary==2.9.9
+psycopg2-binary==2.9.10
     # via hansards-back (pyproject.toml)
-pydantic==2.5.3
+pydantic==2.10.3
     # via
     #   hansards-back (pyproject.toml)
     #   pydantic-settings
-pydantic-core==2.14.6
+pydantic-core==2.27.1
     # via pydantic
-pydantic-settings==2.1.0
+pydantic-settings==2.6.1
     # via hansards-back (pyproject.toml)
-python-dateutil==2.8.2
+pymemcache==4.0.0
+    # via hansards-back (pyproject.toml)
+python-dateutil==2.9.0.post0
     # via pandas
-python-dotenv==1.0.0
+python-dotenv==1.0.1
     # via
     #   hansards-back (pyproject.toml)
     #   pydantic-settings
-pytz==2023.3.post1
-    # via
-    #   djangorestframework
-    #   pandas
-redis==5.0.1
-    # via
-    #   django-redis
-    #   hansards-back (pyproject.toml)
-scikit-learn==1.3.2
+pytz==2024.2
+    # via pandas
+redis==5.2.1
+    # via django-redis
+scikit-learn==1.6.0
     # via hansards-back (pyproject.toml)
-scipy==1.11.4
+scipy==1.14.1
     # via scikit-learn
-six==1.16.0
+six==1.17.0
     # via python-dateutil
-sqlparse==0.4.4
+sqlparse==0.5.3
     # via django
-threadpoolctl==3.2.0
+threadpoolctl==3.5.0
     # via scikit-learn
-typing-extensions==4.9.0
+typing-extensions==4.12.2
     # via
     #   dj-database-url
     #   pydantic
     #   pydantic-core
-tzdata==2023.4
+tzdata==2024.2
     # via pandas

@@ -4,7 +4,6 @@ version = "1.0"
 dependencies = [
     "django",
     "pandas",
-    "redis",
     "gunicorn",
     "pydantic",
     "pydantic_settings",
@@ -16,8 +15,21 @@ dependencies = [
     "django-redis",
     "scikit-learn",
     "django-cors-headers",
-    "django-postgres-copy"
+    "django-postgres-copy",
+    "pymemcache",
 ]
 
 [project.optional-dependencies]
-dev = ["pytest", "jupyter", "notebook==6.5.4", "matplotlib", "pyarrow", "locust", "pre-commit", "black", "ipython", "traitlets==5.9.0", "django-bulk-load"]
+dev = [
+    "pytest",
+    "jupyter",
+    "notebook==6.5.4",
+    "matplotlib",
+    "pyarrow",
+    "locust",
+    "pre-commit",
+    "black",
+    "ipython",
+    "traitlets==5.9.0",
+    "django-bulk-load",
+]

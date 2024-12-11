@@ -4,76 +4,83 @@
 #
 #    pip-compile --extra=dev --output-file=requirements/dev.txt pyproject.toml
 #
-annotated-types==0.6.0
+annotated-types==0.7.0
     # via pydantic
-anyio==4.2.0
-    # via jupyter-server
-appnope==0.1.3
+anyio==4.7.0
+    # via
+    #   httpx
+    #   jupyter-server
+appnope==0.1.4
     # via ipykernel
 argon2-cffi==23.1.0
     # via
     #   jupyter-server
-    #   nbclassic
     #   notebook
 argon2-cffi-bindings==21.2.0
     # via argon2-cffi
 arrow==1.3.0
     # via isoduration
-asgiref==3.7.2
+asgiref==3.8.1
     # via
     #   django
     #   django-cors-headers
-asttokens==2.4.1
+asttokens==3.0.0
     # via stack-data
-attrs==23.2.0
+async-lru==2.0.4
+    # via jupyterlab
+attrs==24.2.0
     # via
     #   jsonschema
     #   referencing
-beautifulsoup4==4.12.2
+babel==2.16.0
+    # via jupyterlab-server
+beautifulsoup4==4.12.3
     # via nbconvert
-black==23.12.1
+black==24.10.0
     # via hansards-back (pyproject.toml)
-bleach==6.1.0
+bleach==6.2.0
     # via nbconvert
-blinker==1.7.0
+blinker==1.9.0
     # via flask
 brotli==1.1.0
     # via geventhttpclient
-certifi==2023.11.17
+certifi==2024.8.30
     # via
     #   geventhttpclient
+    #   httpcore
+    #   httpx
     #   requests
-cffi==1.16.0
+cffi==1.17.1
     # via argon2-cffi-bindings
 cfgv==3.4.0
     # via pre-commit
-charset-normalizer==3.3.2
+charset-normalizer==3.4.0
     # via requests
 click==8.1.7
     # via
     #   black
     #   flask
-comm==0.2.1
+comm==0.2.2
     # via
     #   ipykernel
     #   ipywidgets
 configargparse==1.7
     # via locust
-contourpy==1.2.0
+contourpy==1.3.1
     # via matplotlib
 cycler==0.12.1
     # via matplotlib
-debugpy==1.8.0
+debugpy==1.8.9
     # via ipykernel
 decorator==5.1.1
     # via ipython
 defusedxml==0.7.1
     # via nbconvert
-distlib==0.3.8
+distlib==0.3.9
     # via virtualenv
-dj-database-url==2.1.0
+dj-database-url==2.3.0
     # via hansards-back (pyproject.toml)
-django==5.0.1
+django==5.1.4
     # via
     #   dj-database-url
     #   django-bulk-load
@@ -84,62 +91,69 @@ django==5.0.1
     #   hansards-back (pyproject.toml)
 django-bulk-load==1.4.3
     # via hansards-back (pyproject.toml)
-django-cors-headers==4.3.1
+django-cors-headers==4.6.0
     # via hansards-back (pyproject.toml)
 django-extensions==3.2.3
     # via hansards-back (pyproject.toml)
-django-postgres-copy==2.7.4
+django-postgres-copy==2.7.6
     # via hansards-back (pyproject.toml)
 django-redis==5.4.0
     # via hansards-back (pyproject.toml)
-djangorestframework==3.14.0
+djangorestframework==3.15.2
     # via hansards-back (pyproject.toml)
-executing==2.0.1
+executing==2.1.0
     # via stack-data
-fastjsonschema==2.19.1
+fastjsonschema==2.21.1
     # via nbformat
-filelock==3.13.1
+filelock==3.16.1
     # via virtualenv
-flask==3.0.0
+flask==3.1.0
     # via
-    #   flask-basicauth
     #   flask-cors
+    #   flask-login
     #   locust
-flask-basicauth==0.2.0
+flask-cors==5.0.0
     # via locust
-flask-cors==4.0.0
+flask-login==0.6.3
     # via locust
-fonttools==4.47.0
+fonttools==4.55.3
     # via matplotlib
 fqdn==1.5.1
     # via jsonschema
-gevent==23.9.1
+gevent==24.11.1
     # via
     #   geventhttpclient
     #   locust
-geventhttpclient==2.0.11
+geventhttpclient==2.3.3
     # via locust
-greenlet==3.0.3
+greenlet==3.1.1
     # via gevent
-gunicorn==21.2.0
+gunicorn==23.0.0
     # via hansards-back (pyproject.toml)
-identify==2.5.33
+h11==0.14.0
+    # via httpcore
+httpcore==1.0.7
+    # via httpx
+httpx==0.28.1
+    # via jupyterlab
+identify==2.6.3
     # via pre-commit
-idna==3.6
+idna==3.10
     # via
     #   anyio
+    #   httpx
     #   jsonschema
     #   requests
 iniconfig==2.0.0
     # via pytest
-ipykernel==6.28.0
+ipykernel==6.29.5
     # via
     #   jupyter
     #   jupyter-console
+    #   jupyterlab
     #   nbclassic
     #   notebook
-    #   qtconsole
-ipython==8.19.0
+ipython==8.21.0
     # via
     #   hansards-back (pyproject.toml)
     #   ipykernel
@@ -149,251 +163,251 @@ ipython-genutils==0.2.0
     # via
     #   nbclassic
     #   notebook
-ipywidgets==8.1.1
+ipywidgets==8.1.5
     # via jupyter
 isoduration==20.11.0
     # via jsonschema
-itsdangerous==2.1.2
+itsdangerous==2.2.0
     # via flask
-jedi==0.19.1
+jedi==0.19.2
     # via ipython
-jinja2==3.1.2
+jinja2==3.1.4
     # via
     #   flask
     #   jupyter-server
-    #   nbclassic
+    #   jupyterlab
+    #   jupyterlab-server
     #   nbconvert
     #   notebook
-joblib==1.3.2
+joblib==1.4.2
     # via scikit-learn
-jsonpointer==2.4
+json5==0.10.0
+    # via jupyterlab-server
+jsonpointer==3.0.0
     # via jsonschema
-jsonschema[format-nongpl]==4.20.0
+jsonschema[format-nongpl]==4.23.0
     # via
     #   jupyter-events
+    #   jupyterlab-server
     #   nbformat
-jsonschema-specifications==2023.12.1
+jsonschema-specifications==2024.10.1
     # via jsonschema
-jupyter==1.0.0
+jupyter==1.1.1
     # via hansards-back (pyproject.toml)
-jupyter-client==8.6.0
+jupyter-client==8.6.3
     # via
     #   ipykernel
     #   jupyter-console
     #   jupyter-server
-    #   nbclassic
     #   nbclient
     #   notebook
-    #   qtconsole
 jupyter-console==6.6.3
     # via jupyter
-jupyter-core==5.6.1
+jupyter-core==5.7.2
     # via
     #   ipykernel
     #   jupyter-client
     #   jupyter-console
     #   jupyter-server
-    #   nbclassic
+    #   jupyterlab
     #   nbclient
     #   nbconvert
     #   nbformat
     #   notebook
-    #   qtconsole
-jupyter-events==0.9.0
+jupyter-events==0.10.0
     # via jupyter-server
-jupyter-server==2.12.1
+jupyter-lsp==2.2.5
+    # via jupyterlab
+jupyter-server==2.14.2
     # via
-    #   nbclassic
+    #   jupyter-lsp
+    #   jupyterlab
+    #   jupyterlab-server
     #   notebook-shim
-jupyter-server-terminals==0.5.1
+jupyter-server-terminals==0.5.3
     # via jupyter-server
+jupyterlab==4.3.3
+    # via jupyter
 jupyterlab-pygments==0.3.0
     # via nbconvert
-jupyterlab-widgets==3.0.9
+jupyterlab-server==2.27.3
+    # via jupyterlab
+jupyterlab-widgets==3.0.13
     # via ipywidgets
-kiwisolver==1.4.5
+kiwisolver==1.4.7
     # via matplotlib
-locust==2.20.1
+locust==2.32.4
     # via hansards-back (pyproject.toml)
-markupsafe==2.1.3
+markupsafe==3.0.2
     # via
     #   jinja2
     #   nbconvert
     #   werkzeug
-matplotlib==3.8.2
+matplotlib==3.9.3
     # via hansards-back (pyproject.toml)
-matplotlib-inline==0.1.6
+matplotlib-inline==0.1.7
     # via
     #   ipykernel
     #   ipython
 mistune==3.0.2
     # via nbconvert
-msgpack==1.0.7
+msgpack==1.1.0
     # via locust
 mypy-extensions==1.0.0
     # via black
-nbclassic==1.0.0
+nbclassic==1.1.0
     # via notebook
-nbclient==0.9.0
+nbclient==0.10.1
     # via nbconvert
-nbconvert==7.14.0
+nbconvert==7.16.4
     # via
     #   jupyter
     #   jupyter-server
-    #   nbclassic
     #   notebook
-nbformat==5.9.2
+nbformat==5.10.4
     # via
     #   jupyter-server
-    #   nbclassic
     #   nbclient
     #   nbconvert
     #   notebook
-nest-asyncio==1.5.8
+nest-asyncio==1.6.0
     # via
     #   ipykernel
     #   nbclassic
     #   notebook
-nodeenv==1.8.0
+nodeenv==1.9.1
     # via pre-commit
 notebook==6.5.4
     # via
     #   hansards-back (pyproject.toml)
     #   jupyter
-notebook-shim==0.2.3
-    # via nbclassic
-numpy==1.26.3
+notebook-shim==0.2.4
+    # via
+    #   jupyterlab
+    #   nbclassic
+numpy==2.2.0
     # via
     #   contourpy
     #   matplotlib
     #   pandas
-    #   pyarrow
     #   scikit-learn
     #   scipy
-overrides==7.4.0
+overrides==7.7.0
     # via jupyter-server
-packaging==23.2
+packaging==24.2
     # via
     #   black
     #   gunicorn
     #   ipykernel
     #   jupyter-server
+    #   jupyterlab
+    #   jupyterlab-server
     #   matplotlib
     #   nbconvert
     #   pytest
-    #   qtconsole
-    #   qtpy
-pandas==2.1.4
+pandas==2.2.3
     # via hansards-back (pyproject.toml)
-pandocfilters==1.5.0
+pandocfilters==1.5.1
     # via nbconvert
-parso==0.8.3
+parso==0.8.4
     # via jedi
 pathspec==0.12.1
     # via black
 pexpect==4.9.0
     # via ipython
-pillow==10.2.0
+pillow==11.0.0
     # via matplotlib
-platformdirs==4.1.0
+platformdirs==4.3.6
     # via
     #   black
     #   jupyter-core
     #   virtualenv
-pluggy==1.3.0
+pluggy==1.5.0
     # via pytest
-pre-commit==3.6.0
+pre-commit==4.0.1
     # via hansards-back (pyproject.toml)
-prometheus-client==0.19.0
+prometheus-client==0.21.1
     # via
     #   jupyter-server
-    #   nbclassic
     #   notebook
-prompt-toolkit==3.0.43
+prompt-toolkit==3.0.48
     # via
     #   ipython
     #   jupyter-console
-psutil==5.9.7
+psutil==6.1.0
     # via
     #   ipykernel
     #   locust
-psycopg2==2.9.9
+psycopg2==2.9.10
     # via django-bulk-load
-psycopg2-binary==2.9.9
+psycopg2-binary==2.9.10
     # via hansards-back (pyproject.toml)
 ptyprocess==0.7.0
     # via
     #   pexpect
     #   terminado
-pure-eval==0.2.2
+pure-eval==0.2.3
     # via stack-data
-pyarrow==14.0.2
+pyarrow==18.1.0
     # via hansards-back (pyproject.toml)
-pycparser==2.21
+pycparser==2.22
     # via cffi
-pydantic==2.5.3
+pydantic==2.10.3
     # via
     #   hansards-back (pyproject.toml)
     #   pydantic-settings
-pydantic-core==2.14.6
+pydantic-core==2.27.1
     # via pydantic
-pydantic-settings==2.1.0
+pydantic-settings==2.6.1
     # via hansards-back (pyproject.toml)
-pygments==2.17.2
+pygments==2.18.0
     # via
     #   ipython
     #   jupyter-console
     #   nbconvert
-    #   qtconsole
-pyparsing==3.1.1
-    # via matplotlib
-pytest==7.4.4
+pymemcache==4.0.0
     # via hansards-back (pyproject.toml)
-python-dateutil==2.8.2
+pyparsing==3.2.0
+    # via matplotlib
+pytest==8.3.4
+    # via hansards-back (pyproject.toml)
+python-dateutil==2.9.0.post0
     # via
     #   arrow
     #   jupyter-client
     #   matplotlib
     #   pandas
-python-dotenv==1.0.0
+python-dotenv==1.0.1
     # via
     #   hansards-back (pyproject.toml)
     #   pydantic-settings
 python-json-logger==2.0.7
     # via jupyter-events
-pytz==2023.3.post1
-    # via
-    #   djangorestframework
-    #   pandas
-pyyaml==6.0.1
+pytz==2024.2
+    # via pandas
+pyyaml==6.0.2
     # via
     #   jupyter-events
     #   pre-commit
-pyzmq==25.1.2
+pyzmq==26.2.0
     # via
     #   ipykernel
     #   jupyter-client
     #   jupyter-console
     #   jupyter-server
     #   locust
-    #   nbclassic
     #   notebook
-    #   qtconsole
-qtconsole==5.5.1
-    # via jupyter
-qtpy==2.4.1
-    # via qtconsole
-redis==5.0.1
-    # via
-    #   django-redis
-    #   hansards-back (pyproject.toml)
-referencing==0.32.0
+redis==5.2.1
+    # via django-redis
+referencing==0.35.1
     # via
     #   jsonschema
     #   jsonschema-specifications
     #   jupyter-events
-requests==2.31.0
-    # via locust
+requests==2.32.3
+    # via
+    #   jupyterlab-server
+    #   locust
 rfc3339-validator==0.1.4
     # via
     #   jsonschema
@@ -402,52 +416,45 @@ rfc3986-validator==0.1.1
     # via
     #   jsonschema
     #   jupyter-events
-roundrobin==0.0.4
-    # via locust
-rpds-py==0.16.2
+rpds-py==0.22.3
     # via
     #   jsonschema
     #   referencing
-scikit-learn==1.3.2
+scikit-learn==1.6.0
     # via hansards-back (pyproject.toml)
-scipy==1.11.4
+scipy==1.14.1
     # via scikit-learn
-send2trash==1.8.2
+send2trash==1.8.3
     # via
     #   jupyter-server
-    #   nbclassic
     #   notebook
-six==1.16.0
+six==1.17.0
     # via
-    #   asttokens
-    #   bleach
-    #   geventhttpclient
     #   python-dateutil
     #   rfc3339-validator
-sniffio==1.3.0
+sniffio==1.3.1
     # via anyio
-soupsieve==2.5
+soupsieve==2.6
     # via beautifulsoup4
-sqlparse==0.4.4
+sqlparse==0.5.3
     # via django
 stack-data==0.6.3
     # via ipython
-terminado==0.18.0
+terminado==0.18.1
     # via
     #   jupyter-server
     #   jupyter-server-terminals
-    #   nbclassic
     #   notebook
-threadpoolctl==3.2.0
+threadpoolctl==3.5.0
     # via scikit-learn
-tinycss2==1.2.1
+tinycss2==1.4.0
     # via nbconvert
-tornado==6.4
+tornado==6.4.2
     # via
     #   ipykernel
     #   jupyter-client
     #   jupyter-server
-    #   nbclassic
+    #   jupyterlab
     #   notebook
     #   terminado
 traitlets==5.9.0
@@ -462,47 +469,50 @@ traitlets==5.9.0
     #   jupyter-core
     #   jupyter-events
     #   jupyter-server
+    #   jupyterlab
     #   matplotlib-inline
-    #   nbclassic
     #   nbclient
     #   nbconvert
     #   nbformat
     #   notebook
-    #   qtconsole
-types-python-dateutil==2.8.19.14
+types-python-dateutil==2.9.0.20241206
     # via arrow
-typing-extensions==4.9.0
+typing-extensions==4.12.2
     # via
+    #   anyio
     #   dj-database-url
     #   pydantic
     #   pydantic-core
-tzdata==2023.4
+tzdata==2024.2
     # via pandas
 uri-template==1.3.0
     # via jsonschema
-urllib3==2.1.0
-    # via requests
-virtualenv==20.25.0
+urllib3==2.2.3
+    # via
+    #   geventhttpclient
+    #   requests
+virtualenv==20.28.0
     # via pre-commit
-wcwidth==0.2.12
+wcwidth==0.2.13
     # via prompt-toolkit
-webcolors==1.13
+webcolors==24.11.1
     # via jsonschema
 webencodings==0.5.1
     # via
     #   bleach
     #   tinycss2
-websocket-client==1.7.0
+websocket-client==1.8.0
     # via jupyter-server
-werkzeug==3.0.1
+werkzeug==3.1.3
     # via
     #   flask
+    #   flask-login
     #   locust
-widgetsnbextension==4.0.9
+widgetsnbextension==4.0.13
     # via ipywidgets
 zope-event==5.0
     # via gevent
-zope-interface==6.1
+zope-interface==7.2
     # via gevent
 
 # The following packages are considered to be unsafe in a requirements file:

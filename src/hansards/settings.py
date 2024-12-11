@@ -9,6 +9,7 @@ https://docs.djangoproject.com/en/4.2/topics/settings/
 For the full list of settings and their values, see
 https://docs.djangoproject.com/en/4.2/ref/settings/
 """
+
 import os
 import dj_database_url
 from pathlib import Path
@@ -112,14 +113,10 @@ WSGI_APPLICATION = "hansards.wsgi.application"
 DATABASES = {"default": dj_database_url.config(conn_max_age=600)}
 
 # Caching
-CACHE_LOCATION = f"redis://{config.ELASTICACHE_ENDPOINT}/0"
 CACHES = {
     "default": {
-        "BACKEND": "django_redis.cache.RedisCache",
-        "LOCATION": CACHE_LOCATION,
-        "OPTIONS": {
-            "CLIENT_CLASS": "django_redis.client.DefaultClient",
-        },
+        "BACKEND": "django.core.cache.backends.memcached.PyMemcacheCache",
+        "LOCATION": config.ELASTICACHE_ENDPOINT,
     }
 }
 # Use the redis as Session storage as well.
