@@ -113,10 +113,18 @@ WSGI_APPLICATION = "hansards.wsgi.application"
 DATABASES = {"default": dj_database_url.config(conn_max_age=600)}
 
 # Caching
+CACHE_LOCATION = f"redis://{config.ELASTICACHE_ENDPOINT}/0"
 CACHES = {
     "default": {
-        "BACKEND": "django.core.cache.backends.memcached.PyMemcacheCache",
-        "LOCATION": config.ELASTICACHE_ENDPOINT,
+        # "BACKEND": "django.core.cache.backends.memcached.PyMemcacheCache",
+        # "LOCATION": config.ELASTICACHE_ENDPOINT,
+        # "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
+        # "LOCATION": "unique-snowflake",
+        "BACKEND": "django_redis.cache.RedisCache",
+        "LOCATION": CACHE_LOCATION,
+        "OPTIONS": {
+            "CLIENT_CLASS": "django_redis.client.DefaultClient",
+        },
     }
 }
 # Use the redis as Session storage as well.
