@@ -124,6 +124,8 @@ CACHES = {
         "LOCATION": CACHE_LOCATION,
         "OPTIONS": {
             "CLIENT_CLASS": "django_redis.client.DefaultClient",
+            "SOCKET_CONNECT_TIMEOUT": 30,
+            "SOCKET_TIMEOUT": 30,
         },
     }
 }
