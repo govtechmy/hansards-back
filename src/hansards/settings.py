@@ -118,15 +118,14 @@ CACHES = {
     "default": {
         # "BACKEND": "django.core.cache.backends.memcached.PyMemcacheCache",
         # "LOCATION": config.ELASTICACHE_ENDPOINT,
-        # "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
-        # "LOCATION": "unique-snowflake",
-        "BACKEND": "django_redis.cache.RedisCache",
-        "LOCATION": CACHE_LOCATION,
-        "OPTIONS": {
-            "CLIENT_CLASS": "django_redis.client.DefaultClient",
-            "SOCKET_CONNECT_TIMEOUT": 30,
-            "SOCKET_TIMEOUT": 30,
-        },
+        "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
+        "LOCATION": "unique-snowflake",
+        # "BACKEND": "django_redis.cache.RedisCache",
+        # "LOCATION": CACHE_LOCATION,
+        #     "CLIENT_CLASS": "django_redis.client.DefaultClient",
+        #     "SOCKET_CONNECT_TIMEOUT": 30,
+        #     "SOCKET_TIMEOUT": 30,
+        # },
     }
 }
 # Use the redis as Session storage as well.
