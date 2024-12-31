@@ -40,9 +40,7 @@ jobs:
           images: |
             ${{ steps.login-ecr.outputs.registry }}/${{ env.IMAGE }}
           tags: |
-            type=ref,event=tag,pattern=backend@STAGING-v(.*)
-            type=ref,event=tag,pattern=backend@v(.*)
-            type=sha,prefix=sha-
+            type=sha
 
       - name: Determine environment
         id: determine-env
