@@ -28,7 +28,7 @@ name: Deploy to Amazon ECS
 
 on:
   push:
-    branches: ["main"]
+    branches: []
 
 env:
   AWS_REGION: ap-southeast-1
@@ -105,24 +105,6 @@ jobs:
           --task-definition ${{ env.ECS_MIGRATION_TASK_FAMILY }} \
           --launch-type FARGATE \
           --network-configuration '{ "awsvpcConfiguration": { "assignPublicIp":"ENABLED", "securityGroups": ["sg-05f24035cc2a2644d"], "subnets": ["subnet-0d888089fccec56d0"]}}'
-
-      # - name: Run migration container
-      #   id: run-migration-task
-      #   uses: geekcell/github-action-aws-ecs-run-task@v3.1.0
-      #   with:
-      #     cluster: ${{ env.ECS_CLUSTER }}
-      #     task-definition: ${{ steps.migration-task-def.outputs.task-definition }}
-      #     subnet-ids: subnet-0d888089fccec56d0
-      #     security-group-ids: sg-05f24035cc2a2644d
-      #     assign-public-ip: "ENABLED"
-
-      # - name: Run Migration Task on Amazon ECS
-      #   uses: smitp/amazon-ecs-run-task@v1
-      #   with:
-      #     task-definition: ${{ steps.migration-task-def.outputs.task-definition }}
-      #     cluster: ${{ env.ECS_CLUSTER }}
-      #     count: 1
-      #     wait-for-finish: false
 
       - name: Fill in the new image ID in the Amazon ECS task definition
         id: task-def

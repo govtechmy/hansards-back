@@ -5,6 +5,7 @@ from .views import (
     HansardView,
     SearchPlotView,
     AttendanceView,
+    health_check,
 )
 
 urlpatterns = [
@@ -13,4 +14,5 @@ urlpatterns = [
     path("search-plot/", SearchPlotView.as_view(), name="search-plot"),
     path("sitting/", HansardView.as_view(), name="sitting"),
     path("attendance/", AttendanceView.as_view(), name="attendance"),
+    path("health/", health_check, name="health"),
 ]

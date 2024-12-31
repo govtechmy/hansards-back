@@ -46,6 +46,10 @@ DEFAULT_PAGE_SIZE = 9
 TOP_K_FREQ = 20
 TOP_N_SPEAKERS = 5
 
+import logging
+
+logger = logging.getLogger(__name__)
+
 
 class HansardView(APIView):
     """
@@ -552,3 +556,7 @@ class AttendanceView(APIView):
             "tab_party": dfa_party.to_dict(orient="records"),
         }
         return JsonResponse(res)
+
+
+def health_check(request):
+    return JsonResponse({"status": "healthy"})
