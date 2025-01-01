@@ -31,9 +31,17 @@ class SettingsFromEnvironment(BaseSettings):
     DATABASE_URL: PostgresDsn
     DEBUG: bool = False
     SECRET_KEY: str
-    ALLOWED_HOSTS: list
+    ALLOWED_HOSTS: str
     ELASTICACHE_ENDPOINT: str
-    CSRF_TRUSTED_ORIGINS: list
+    CSRF_TRUSTED_ORIGINS: str
+
+    @property
+    def allowed_hosts_list(self) -> list[str]:
+        return [host.strip() for host in self.ALLOWED_HOSTS.split(",")]
+
+    @property
+    def csrf_trusted_origins_list(self) -> list[str]:
+        return [origin.strip() for origin in self.CSRF_TRUSTED_ORIGINS.split(",")]
 
     class Config:
         """Defines configuration for pydantic environment loading"""
@@ -54,8 +62,8 @@ SECRET_KEY = config.SECRET_KEY
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = config.DEBUG
 
-ALLOWED_HOSTS = config.ALLOWED_HOSTS
-CSRF_TRUSTED_ORIGINS = config.CSRF_TRUSTED_ORIGINS
+ALLOWED_HOSTS = config.allowed_hosts_list
+CSRF_TRUSTED_ORIGINS = config.csrf_trusted_origins_list
 
 CORS_ORIGIN_ALLOW_ALL = True
 
