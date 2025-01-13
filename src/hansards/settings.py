@@ -32,7 +32,7 @@ class SettingsFromEnvironment(BaseSettings):
     DEBUG: bool = False
     SECRET_KEY: str
     ALLOWED_HOSTS: str
-    ELASTICACHE_ENDPOINT: str
+    # ELASTICACHE_ENDPOINT: str
     CSRF_TRUSTED_ORIGINS: str
 
     @property
@@ -121,7 +121,7 @@ WSGI_APPLICATION = "hansards.wsgi.application"
 DATABASES = {"default": dj_database_url.config(conn_max_age=600)}
 
 # Caching
-CACHE_LOCATION = f"redis://{config.ELASTICACHE_ENDPOINT}/0"
+# CACHE_LOCATION = f"redis://{config.ELASTICACHE_ENDPOINT}/0"
 CACHES = {
     "default": {
         # "BACKEND": "django.core.cache.backends.memcached.PyMemcacheCache",
