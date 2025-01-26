@@ -37,10 +37,7 @@ env:
   ECS_SERVICE: HansardsECSStagingService
   ECS_CLUSTER: HansardStagingCluster
   ECS_TASK_DEFINITION: .github/workflows/task.json
-  ECS_MIGRATION_TASK_DEFINITION: .github/workflows/task_migrate.json
-  ECS_MIGRATION_TASK_FAMILY: HansardsProdMigrationTaskDefinition
   CONTAINER_NAME: HansardsContainer
-  MIGRATION_CONTAINER_NAME: HansardsMigrationContainer
 
 permissions:
   contents: read
@@ -77,52 +74,6 @@ jobs:
           docker build -t $ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG .
           docker push $ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG
           echo "image=$ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG" >> $GITHUB_OUTPUT
-
-      - name: Build, tag, and push migration image to Amazon ECR
-        id: build-migration-image
-        env:
-          ECR_REGISTRY: ${{ steps.login-ecr.outputs.registry }}
-          IMAGE_TAG: ${{ github.sha }}
-        run: |
-          # Build a docker container and
-          # push it to ECR so that it can
-          # be deployed to ECS.
-          docker build -f DockerfileMigration -t $ECR_REGISTRY/$ECR_MIGRATION_REPOSITORY:$IMAGE_TAG .
-          docker push $ECR_REGISTRY/$ECR_MIGRATION_REPOSITORY:$IMAGE_TAG
-          echo "image=$ECR_REGISTRY/$ECR_MIGRATION_REPOSITORY:$IMAGE_TAG" >> $GITHUB_OUTPUT
-
-      - name: Fill in the new image ID in the Amazon ECS migration task definition
-        id: migration-task-def
-        uses: aws-actions/amazon-ecs-render-task-definition@v1
-        with:
-          task-definition: ${{ env.ECS_MIGRATION_TASK_DEFINITION }}
-          container-name: ${{ env.MIGRATION_CONTAINER_NAME }}
-          image: ${{ steps.build-migration-image.outputs.image }}
-
-      - name: Run Migration Task
-        run: |
-          aws ecs run-task --cluster ${{ env.ECS_CLUSTER }} \
-          --task-definition ${{ env.ECS_MIGRATION_TASK_FAMILY }} \
-          --launch-type FARGATE \
-          --network-configuration '{ "awsvpcConfiguration": { "assignPublicIp":"ENABLED", "securityGroups": ["sg-05f24035cc2a2644d"], "subnets": ["subnet-0d888089fccec56d0"]}}'
-
-      # - name: Run migration container
-      #   id: run-migration-task
-      #   uses: geekcell/github-action-aws-ecs-run-task@v3.1.0
-      #   with:
-      #     cluster: ${{ env.ECS_CLUSTER }}
-      #     task-definition: ${{ steps.migration-task-def.outputs.task-definition }}
-      #     subnet-ids: subnet-0d888089fccec56d0
-      #     security-group-ids: sg-05f24035cc2a2644d
-      #     assign-public-ip: "ENABLED"
-
-      # - name: Run Migration Task on Amazon ECS
-      #   uses: smitp/amazon-ecs-run-task@v1
-      #   with:
-      #     task-definition: ${{ steps.migration-task-def.outputs.task-definition }}
-      #     cluster: ${{ env.ECS_CLUSTER }}
-      #     count: 1
-      #     wait-for-finish: false
 
       - name: Fill in the new image ID in the Amazon ECS task definition
         id: task-def
