@@ -1,0 +1,82 @@
+{
+    "containerDefinitions": [
+        {
+            "name": "HansardsContainer",
+            "image": "hansards",
+            "cpu": 0,
+            "portMappings": [
+                {
+                    "containerPort": 80,
+                    "hostPort": 80,
+                    "protocol": "tcp",
+                    "name": "hansardscontainer-80-tcp",
+                    "appProtocol": "http"
+                },
+                {
+                    "containerPort": 8000,
+                    "hostPort": 8000,
+                    "protocol": "tcp",
+                    "name": "hansardscontainer-8000-tcp",
+                    "appProtocol": "http"
+                }
+            ],
+            "essential": true,
+            "environment": [],
+            "environmentFiles": [],
+            "mountPoints": [],
+            "volumesFrom": [],
+            "secrets": [
+                {
+                    "name": "CSRF_TRUSTED_ORIGINS",
+                    "valueFrom": "/hansards-back/staging/CSRF_TRUSTED_ORIGINS"
+                },
+                {
+                    "name": "DATABASE_URL",
+                    "valueFrom": "/hansards-back/staging/DATABASE_URL"
+                },
+                {
+                    "name": "DEBUG",
+                    "valueFrom": "/hansards-back/staging/DEBUG"
+                },
+                {
+                    "name": "ELASTICACHE_ENDPOINT",
+                    "valueFrom": "/hansards-back/staging/ELASTICACHE_ENDPOINT"
+                },
+                {
+                    "name": "SECRET_KEY",
+                    "valueFrom": "/hansards-back/staging/SECRET_KEY"
+                },
+                {
+                    "name": "ALLOWED_HOSTS",
+                    "valueFrom": "/hansards-back/staging/ALLOWED_HOSTS"
+                }
+            ],
+            "ulimits": [],
+            "logConfiguration": {
+                "logDriver": "awslogs",
+                "options": {
+                    "awslogs-create-group": "true",
+                    "awslogs-group": "/ecs/HansardsTaskDefinition",
+                    "awslogs-region": "ap-southeast-1",
+                    "awslogs-stream-prefix": "ecs"
+                },
+                "secretOptions": []
+            }
+        }
+    ],
+    "family": "HansardsTaskDefinition",
+    "taskRoleArn": "HansardsECSTaskExecutionRole",
+    "executionRoleArn": "ecsTaskExecutionRole",
+    "networkMode": "awsvpc",
+    "volumes": [],
+    "placementConstraints": [],
+    "runtimePlatform": {
+        "cpuArchitecture": "X86_64",
+        "operatingSystemFamily": "LINUX"
+    },
+    "requiresCompatibilities": [
+        "EC2"
+    ],
+    "cpu": "1024",
+    "memory": "3072"
+}

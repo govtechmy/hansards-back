@@ -15,7 +15,7 @@ class Area(models.Model):
     state = models.TextField()
 
     class Meta:
-        db_table = "area"
+        db_table = "api_area"
 
 
 class ParliamentaryCycle(models.Model):
@@ -40,7 +40,7 @@ class ParliamentaryCycle(models.Model):
         return cls.HOUSE_TYPES.get(string_name, None)
 
     class Meta:
-        db_table = "parliamentary_cycle"
+        db_table = "api_parliamentary_cycle"
 
 
 class Sitting(models.Model):
@@ -55,7 +55,7 @@ class Sitting(models.Model):
     speech_data = models.TextField(default="[]")  # TODO: remove null=True
 
     class Meta:
-        db_table = "sitting"
+        db_table = "api_sitting"
 
 
 class Author(models.Model):
@@ -79,7 +79,7 @@ class Author(models.Model):
     # current = models.BooleanField(default=True)
 
     class Meta:
-        db_table = "author"
+        db_table = "api_author"
 
 
 class AuthorHistory(models.Model):
@@ -99,7 +99,7 @@ class AuthorHistory(models.Model):
     # current = models.BooleanField(default=True)
 
     class Meta:
-        db_table = "author_history"
+        db_table = "api_author_history"
 
 
 class Speech(models.Model):
@@ -126,7 +126,7 @@ class Speech(models.Model):
     objects = CopyManager()
 
     class Meta:
-        db_table = "speech"
+        db_table = "api_speech"
         indexes = [
             GinIndex(fields=["speech_vector"]),
         ]
@@ -139,5 +139,5 @@ class Attendance(models.Model):
     attended = models.BooleanField(default=True)
 
     class Meta:
-        db_table = "attendance"
+        db_table = "api_attendance"
         unique_together = (("author", "sitting"),)
