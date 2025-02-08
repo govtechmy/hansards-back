@@ -3,6 +3,8 @@ repos:
     rev: v4.4.0
     hooks:
       - id: check-yaml
+        # Exclude multi-document YAML files (adjust the regex as needed)
+        exclude: '^\.kube/backend/base/service\.yml$'
       - id: end-of-file-fixer
       - id: trailing-whitespace
   - repo: https://github.com/psf/black
