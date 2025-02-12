@@ -2,7 +2,9 @@ name: Deploy Hansards Backend
 
 on:
   push:
-    branches: ["main"]
+    branches:
+      - "main"
+      - "staging"
     tags:
       - "backend@STAGING-v*"
       - "backend@v*"
@@ -45,9 +47,9 @@ jobs:
       - name: Determine environment
         id: determine-env
         run: |
-          if [[ ${{ github.ref }} == refs/tags/backend@STAGING-v* ]]; then
+          if [[ ${{ github.ref }} == refs/tags/backend@STAGING-v* ]] || [[ ${{ github.ref }} == refs/heads/staging ]]; then
             echo "ENVIRONMENT=staging" >> $GITHUB_OUTPUT
-          elif [[ ${{ github.ref }} == refs/tags/backend@v* ]]; then
+          elif [[ ${{ github.ref }} == refs/tags/backend@v* ]] || [[ ${{ github.ref }} == refs/heads/main ]]; then
             echo "ENVIRONMENT=production" >> $GITHUB_OUTPUT
           else
             echo "ENVIRONMENT=development" >> $GITHUB_OUTPUT
