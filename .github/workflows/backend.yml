@@ -11,7 +11,8 @@ on:
 
 env:
   AWS_REGION: ap-southeast-1
-  IMAGE: hansards-back
+  PROD_IMAGE: hansards-back
+  STAGING_IMAGE: hansards-back-staging
 
 permissions:
   id-token: write # This is required for requesting the JWT
@@ -35,25 +36,28 @@ jobs:
         id: login-ecr
         uses: aws-actions/amazon-ecr-login@v1
 
+      - name: Determine environment and image
+        id: determine-env
+        run: |
+          if [[ ${{ github.ref }} == refs/tags/backend@STAGING-v* ]] || [[ ${{ github.ref }} == refs/heads/staging ]]; then
+            echo "ENVIRONMENT=staging" >> $GITHUB_OUTPUT
+            echo "IMAGE=${{ env.STAGING_IMAGE }}" >> $GITHUB_OUTPUT
+          elif [[ ${{ github.ref }} == refs/tags/backend@v* ]] || [[ ${{ github.ref }} == refs/heads/main ]]; then
+            echo "ENVIRONMENT=production" >> $GITHUB_OUTPUT
+            echo "IMAGE=${{ env.PROD_IMAGE }}" >> $GITHUB_OUTPUT
+          else
+            echo "ENVIRONMENT=development" >> $GITHUB_OUTPUT
+            echo "IMAGE=${{ env.STAGING_IMAGE }}" >> $GITHUB_OUTPUT
+          fi
+
       - name: Extract metadata (tags, labels) for Docker
         id: meta
         uses: docker/metadata-action@v5
         with:
           images: |
-            ${{ steps.login-ecr.outputs.registry }}/${{ env.IMAGE }}
+            ${{ steps.login-ecr.outputs.registry }}/${{ steps.determine-env.outputs.IMAGE }}
           tags: |
             type=sha
-
-      - name: Determine environment
-        id: determine-env
-        run: |
-          if [[ ${{ github.ref }} == refs/tags/backend@STAGING-v* ]] || [[ ${{ github.ref }} == refs/heads/staging ]]; then
-            echo "ENVIRONMENT=staging" >> $GITHUB_OUTPUT
-          elif [[ ${{ github.ref }} == refs/tags/backend@v* ]] || [[ ${{ github.ref }} == refs/heads/main ]]; then
-            echo "ENVIRONMENT=production" >> $GITHUB_OUTPUT
-          else
-            echo "ENVIRONMENT=development" >> $GITHUB_OUTPUT
-          fi
 
       - name: Build and push Docker images
         uses: docker/build-push-action@v5
@@ -80,7 +84,7 @@ jobs:
                   {
                     "type": "docker/image",
                     "reference": "${{ steps.meta.outputs.tags }}",
-                    "name": "${{ steps.login-ecr.outputs.registry }}/${{ env.IMAGE }}",
+                    "name": "${{ steps.login-ecr.outputs.registry }}/${{ steps.determine-env.outputs.IMAGE }}",
                     "version": "${{ steps.meta.outputs.version }}"
                   }
                 ],
