@@ -11,8 +11,7 @@ on:
 
 env:
   AWS_REGION: ap-southeast-1
-  PROD_IMAGE: hansards-back
-  STAGING_IMAGE: hansards-back-staging
+  IMAGE: hansards-back
 
 permissions:
   id-token: write # This is required for requesting the JWT
@@ -39,15 +38,12 @@ jobs:
       - name: Determine environment and image
         id: determine-env
         run: |
-          if [[ ${{ github.ref }} == refs/tags/backend@STAGING-v* ]] || [[ ${{ github.ref }} == refs/heads/staging ]]; then
-            echo "ENVIRONMENT=staging" >> $GITHUB_OUTPUT
-            echo "IMAGE=${{ env.STAGING_IMAGE }}" >> $GITHUB_OUTPUT
-          elif [[ ${{ github.ref }} == refs/tags/backend@v* ]] || [[ ${{ github.ref }} == refs/heads/main ]]; then
+         if [[ ${{ github.ref }} == refs/heads/main ]]; then
             echo "ENVIRONMENT=production" >> $GITHUB_OUTPUT
-            echo "IMAGE=${{ env.PROD_IMAGE }}" >> $GITHUB_OUTPUT
+            echo "IMAGE=${{ env.IMAGE }}" >> $GITHUB_OUTPUT
           else
             echo "ENVIRONMENT=development" >> $GITHUB_OUTPUT
-            echo "IMAGE=${{ env.STAGING_IMAGE }}" >> $GITHUB_OUTPUT
+            echo "IMAGE=${{ env.IMAGE }}" >> $GITHUB_OUTPUT
           fi
 
       - name: Extract metadata (tags, labels) for Docker
