@@ -4,8 +4,8 @@ on:
   push:
     branches: ["main"]
     tags:
-      - "backend@STAGING-v*"
-      - "backend@v*"
+      - "STAGING-v*"
+      - "v*"
 
 env:
   AWS_REGION: ap-southeast-1
@@ -33,6 +33,17 @@ jobs:
         id: login-ecr
         uses: aws-actions/amazon-ecr-login@v1
 
+      - name: Determine environment and image
+        id: determine-env
+        run: |
+          if [[ ${{ github.ref }} == refs/tags/STAGING-v* ]]; then
+            echo "ENVIRONMENT=staging" >> $GITHUB_OUTPUT
+            echo "IMAGE=${{ env.IMAGE }}" >> $GITHUB_OUTPUT
+          else
+            echo "ENVIRONMENT=development" >> $GITHUB_OUTPUT
+            echo "IMAGE=${{ env.IMAGE }}" >> $GITHUB_OUTPUT
+          fi
+
       - name: Extract metadata (tags, labels) for Docker
         id: meta
         uses: docker/metadata-action@v5
@@ -41,17 +52,6 @@ jobs:
             ${{ steps.login-ecr.outputs.registry }}/${{ env.IMAGE }}
           tags: |
             type=sha
-
-      - name: Determine environment
-        id: determine-env
-        run: |
-          if [[ ${{ github.ref }} == refs/tags/backend@STAGING-v* ]]; then
-            echo "ENVIRONMENT=staging" >> $GITHUB_OUTPUT
-          elif [[ ${{ github.ref }} == refs/tags/backend@v* ]]; then
-            echo "ENVIRONMENT=production" >> $GITHUB_OUTPUT
-          else
-            echo "ENVIRONMENT=development" >> $GITHUB_OUTPUT
-          fi
 
       - name: Build and push Docker images
         uses: docker/build-push-action@v5
