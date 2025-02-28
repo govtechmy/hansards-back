@@ -23,6 +23,9 @@ from django.core.paginator import Paginator, EmptyPage
 from django.contrib.postgres.search import SearchHeadline, SearchQuery
 
 from rest_framework.views import APIView
+from rest_framework.response import Response
+from rest_framework import status
+from rest_framework.permissions import IsAuthenticated
 
 import ast
 import json
@@ -39,7 +42,13 @@ from .models import (
     AuthorHistory,
     Attendance,
 )
-from .serializers import SittingSerializer
+from .serializers import (
+    SittingSerializer,
+    ParliamentaryCycleSerializer,
+    SpeechSerializer,
+    AuthorSerializer,
+    AuthorHistorySerializer,
+)
 
 WINDOW_CHAR_SIZE = 120
 DEFAULT_PAGE_SIZE = 9
@@ -51,9 +60,63 @@ import logging
 logger = logging.getLogger(__name__)
 
 
+def _add_to_result(levels, data, result):
+    # If no heading, append data directly to result
+    if not any(levels):
+        result.append(data)
+        return
+
+    # For cases with headings
+    current_level = result
+    for level in levels:
+        if not level:  # Skip empty levels
+            continue
+
+        # Check if current level has the heading
+        found = False
+        for item in current_level:
+            if level in item:
+                current_level = item[level]
+                found = True
+                break
+
+        # If not found, create new entry
+        if not found:
+            new_entry = {level: []}
+            current_level.append(new_entry)
+            current_level = new_entry[level]
+
+    # Append the data
+    current_level.append(data)
+
+
+def _speeches_to_json(df_sitting):
+    result = []
+    for index, row in df_sitting.iterrows():
+        speech_dict = {
+            "speech": row["proc_speech"],
+            "author": row["author"],
+            "timestamp": row["timestamp"],
+            "is_annotation": row["is_annotation"],
+            "index": row["index"],
+        }
+
+        # Create a list with levels
+        levels = [
+            level
+            for level in [row["level_1"], row["level_2"], row["level_3"]]
+            if pd.notna(level)
+        ]
+
+        # Add to result
+        _add_to_result(levels, speech_dict, result)
+    return result
+
+
 class HansardView(APIView):
     """
-    Return speeches and metadata for a single sitting.
+    GET: Return speeches and metadata for a single sitting.
+    POST: Create a new Sitting record together with Speech records.
     """
 
     def get(self, request) -> JsonResponse:
@@ -81,9 +144,76 @@ class HansardView(APIView):
         }
         return JsonResponse(data)
 
+    def post(self, request):
+        serializer = SittingSerializer(data=request.data)
+        if serializer.is_valid():
+            try:
+                # convert speech_data to JSON string
+                speeches_list = request.data.get("speech_data")
+                speech_data = _speeches_to_json(speeches_list)
+                serializer.validated_data["speech_data"] = json.dumps(speech_data)
+
+                # First create the sitting record
+                sitting = serializer.save()
+
+                # Then create speech records if speech_data is provided
+                try:
+                    # Prepare speech records
+                    speech_records = []
+                    for idx, speech in enumerate(speeches_list):
+                        speech_records.append(
+                            {
+                                "sitting_id": sitting.sitting_id,
+                                "index": idx,
+                                "speaker_id": speech.get("speaker_id"),
+                                "timestamp": speech.get("timestamp", ""),
+                                "speech": speech.get("speech", ""),
+                                "speech_tokens": speech.get("speech_tokens", []),
+                                "length": speech.get("length", 0),
+                                "level_1": speech.get("level_1", ""),
+                                "level_2": speech.get("level_2", ""),
+                                "level_3": speech.get("level_3", ""),
+                                "is_annotation": speech.get("is_annotation", False),
+                            }
+                        )
+
+                    # Bulk create the speeches
+                    speech_serializer = SpeechSerializer(data=speech_records, many=True)
+                    if speech_serializer.is_valid():
+                        speech_serializer.save()
+                    else:
+                        # If speech creation fails, still return success for sitting
+                        # but include the speech errors in the response
+                        return Response(
+                            {
+                                "sitting": serializer.data,
+                                "speech_errors": speech_serializer.errors,
+                            },
+                            status=status.HTTP_201_CREATED,
+                        )
+                except json.JSONDecodeError:
+                    # If speech_data is invalid JSON, still return success for sitting
+                    return Response(
+                        {
+                            "sitting": serializer.data,
+                            "speech_errors": "Invalid JSON in speech_data",
+                        },
+                        status=status.HTTP_201_CREATED,
+                    )
+
+                return Response(serializer.data, status=status.HTTP_201_CREATED)
+            except Exception as e:
+                return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
 
 def filter_authors_by_age_group(age_group):
     current_year = datetime.datetime.now().year
+
+    # Special case for explicitly searching for unknown ages
+    # TODO: UI to support unknown age group
+    if age_group == "unknown":
+        return Q(speaker__author__birth_year__isnull=True)
 
     if age_group == "70":
         start_year = 0
@@ -560,3 +690,91 @@ class AttendanceView(APIView):
 
 def health_check(request):
     return JsonResponse({"status": "healthy"})
+
+
+class ParliamentaryCycleCreateView(APIView):
+    """
+    [May not be needed, during Sitting ingestion it is assumed that the ParliamentaryCycle already exists]
+    API endpoint for creating new parliamentary cycles.
+    Requires token authentication.
+    """
+
+    def post(self, request):
+        serializer = ParliamentaryCycleSerializer(data=request.data)
+        if serializer.is_valid():
+            serializer.save()
+            return Response(serializer.data, status=status.HTTP_201_CREATED)
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+
+class SpeechView(APIView):
+    """
+    GET: Return a specific speech by ID.
+    [May not be needed] POST: Create a new speech record (requires authentication).
+    """
+
+    # def get(self, request):
+    #     speech_id = request.query_params.get("id")
+    #     if not speech_id:
+    #         return HttpResponseBadRequest("Speech ID is required.")
+
+    #     try:
+    #         speech = Speech.objects.get(speech_id=speech_id)
+    #     except Speech.DoesNotExist:
+    #         return HttpResponseNotFound("Speech not found.")
+
+    #     serializer = SpeechSerializer(speech)
+    #     return JsonResponse(serializer.data)
+
+    def post(self, request):
+        # only bulk creation is supported
+        is_bulk = isinstance(request.data, list)
+
+        if not is_bulk:
+            return Response(
+                {"error": "Bulk creation is required."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        serializer = SpeechSerializer(data=request.data, many=True)
+
+        if serializer.is_valid():
+            try:
+                speeches = serializer.save()
+                # after saving, update the sitting with the new speech data
+                # sitting = Sitting.objects.get(id=speeches.sitting_id)
+                # sitting.speech_data = json.dumps(speeches.speech_data)
+                # sitting.save()
+                return Response(
+                    SpeechSerializer(speeches, many=True).data,
+                    status=status.HTTP_201_CREATED,
+                )
+            except Exception as e:
+                return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+
+# class AuthorView(APIView):
+#     def post(self, request):
+#         serializer = AuthorSerializer(data=request.data, many=True)
+#         if serializer.is_valid():
+#             serializer.save()
+#             return Response(serializer.data, status=status.HTTP_201_CREATED)
+#         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+
+class AuthorHistoryView(APIView):
+    # def post(self, request):
+    #     serializer = AuthorHistorySerializer(data=request.data, many=True)
+    #     if serializer.is_valid():
+    #         serializer.save()
+    #         return Response(serializer.data, status=status.HTTP_201_CREATED)
+    #     return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+    def get(self, request):
+        # Get all author history records
+        author_history = AuthorHistory.objects.all()
+
+        # Serialize the records
+        serializer = AuthorHistorySerializer(author_history, many=True)
+        return Response(serializer.data)

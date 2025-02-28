@@ -65,7 +65,7 @@ class Author(models.Model):
 
     new_author_id = models.AutoField(primary_key=True)
     name = models.TextField()
-    birth_year = models.IntegerField()
+    birth_year = models.IntegerField(null=True)
     ethnicity = models.TextField()  # possible choices?
     sex = models.CharField(max_length=1, choices=(("m", "male"), ("f", "female")))
 
@@ -89,8 +89,8 @@ class AuthorHistory(models.Model):
 
     record_id = models.AutoField(primary_key=True)
     author = models.ForeignKey(Author, on_delete=models.CASCADE)
-    party = models.CharField(max_length=32)  # map to party table?
-    area = models.ForeignKey(Area, on_delete=models.CASCADE)
+    party = models.CharField(max_length=32, null=True)  # map to party table?
+    area = models.ForeignKey(Area, on_delete=models.CASCADE, null=True)
     # seat = models.ForeignKey(Seat, on_delete=models.CASCADE)
     exec_posts = models.TextField(null=True)
     service_posts = models.TextField(null=True)
