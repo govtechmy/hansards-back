@@ -378,6 +378,7 @@ class SearchResultsList(APIView):
         query_values = [
             "index",
             "speaker__author__name",
+            "speaker__author__new_author_id",
             "speech",
             "timestamp",
             "sitting__date",
@@ -423,6 +424,7 @@ class SearchResultsList(APIView):
                 {
                     "index": speech["index"],
                     "speaker": speech["speaker__author__name"],
+                    "author_id": speech["speaker__author__new_author_id"],
                     "trimmed_speech": (
                         speech["headline"]
                         if query
@@ -496,7 +498,7 @@ class CatalogueView(View):
         house_int = ParliamentaryCycle.get_integer_value(house_type)
 
         # Filter parameters (optional)
-        term_filter = request.GET.get("term")
+        term_filter = request.GET.get("term", 15)
 
         # For dropdown menu
         is_dropdown = request.GET.get("dropdown", None)
@@ -584,7 +586,7 @@ class CatalogueView(View):
                     "sitting_id": sitting.sitting_id,
                     "date": sitting.date,
                     "filename": sitting.filename,
-                    "has_dataset": sitting.has_dataset,
+                    # "has_dataset": sitting.has_dataset,
                     # "is_final": sitting.is_final,
                 }
 

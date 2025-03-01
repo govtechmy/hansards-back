@@ -50,8 +50,8 @@ class Sitting(models.Model):
     cycle = models.ForeignKey(ParliamentaryCycle, on_delete=models.CASCADE)
     date = models.DateField()
     filename = models.CharField(max_length=255, unique=True)
-    has_dataset = models.BooleanField(default=False)
-    is_final = models.BooleanField(default=False)
+    has_dataset = models.BooleanField(default=False)  # not used
+    is_final = models.BooleanField(default=False)  # not used
     speech_data = models.TextField(default="[]")  # TODO: remove null=True
 
     class Meta:
