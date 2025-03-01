@@ -754,13 +754,18 @@ class SpeechView(APIView):
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
 
-# class AuthorView(APIView):
-#     def post(self, request):
-#         serializer = AuthorSerializer(data=request.data, many=True)
-#         if serializer.is_valid():
-#             serializer.save()
-#             return Response(serializer.data, status=status.HTTP_201_CREATED)
-#         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+class AuthorView(APIView):
+    #     def post(self, request):
+    #         serializer = AuthorSerializer(data=request.data, many=True)
+    #         if serializer.is_valid():
+    #             serializer.save()
+    #             return Response(serializer.data, status=status.HTTP_201_CREATED)
+    #         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+    def get(self, request):
+        author = Author.objects.all()
+        serializer = AuthorSerializer(author, many=True)
+        return Response(serializer.data)
 
 
 class AuthorHistoryView(APIView):
