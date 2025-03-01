@@ -8,6 +8,7 @@ from .views import (
     ParliamentaryCycleCreateView,
     SpeechView,
     AuthorHistoryView,
+    AuthorView,
     health_check,
 )
 
@@ -24,5 +25,6 @@ urlpatterns = [
         name="parliamentary-cycle-create",
     ),
     path("author-history/", AuthorHistoryView.as_view(), name="author-history"),
+    path("author/", AuthorView.as_view(), name="author"),
     path("health/", health_check, name="health"),
 ]
