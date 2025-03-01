@@ -79,6 +79,7 @@ class AuthorHistorySerializer(serializers.ModelSerializer):
     author = serializers.PrimaryKeyRelatedField(
         queryset=Author.objects.all(), write_only=True
     )
+    area_name = serializers.CharField(source="area.name", read_only=True, default=None)
 
     class Meta:
         model = AuthorHistory
@@ -87,6 +88,7 @@ class AuthorHistorySerializer(serializers.ModelSerializer):
             "author",
             "party",
             "area",
+            "area_name",
             "exec_posts",
             "service_posts",
             "start_date",
