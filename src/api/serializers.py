@@ -18,9 +18,9 @@ class ParliamentaryCycleSerializer(serializers.ModelSerializer):
 
 
 class SittingSerializer(serializers.ModelSerializer):
-    cycle_id = serializers.PrimaryKeyRelatedField(
-        source="cycle", queryset=ParliamentaryCycle.objects.all(), write_only=True
-    )
+    # cycle_id = serializers.PrimaryKeyRelatedField(
+    #     source="cycle", queryset=ParliamentaryCycle.objects.all(), write_only=True
+    # )
     cycle = ParliamentaryCycleSerializer(read_only=True)
 
     class Meta:
