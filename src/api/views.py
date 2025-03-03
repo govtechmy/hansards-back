@@ -165,8 +165,22 @@ class HansardView(APIView):
                 )
                 serializer.validated_data["cycle_id"] = cycle.cycle_id
 
-                # First create the sitting record
-                sitting = serializer.save()
+                # Check if a Sitting with the same filename already exists
+                existing_sitting = None
+                try:
+                    existing_sitting = Sitting.objects.get(
+                        filename=request.data.get("filename")
+                    )
+                    # Delete all speeches associated with this sitting
+                    Speech.objects.filter(sitting=existing_sitting).delete()
+                    # Update the existing sitting with new data
+                    for attr, value in serializer.validated_data.items():
+                        setattr(existing_sitting, attr, value)
+                    sitting = existing_sitting
+                    sitting.save()
+                except Sitting.DoesNotExist:
+                    # No existing sitting found, create a new one
+                    sitting = serializer.save()
 
                 # Then create speech records if speech_data is provided
                 try:
