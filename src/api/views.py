@@ -146,7 +146,22 @@ class HansardView(APIView):
         return JsonResponse(data)
 
     def post(self, request):
-        serializer = SittingSerializer(data=request.data)
+        # Check if a Sitting with the same filename already exists
+        existing_sitting = None
+        try:
+            existing_sitting = Sitting.objects.get(
+                filename=request.data.get("filename")
+            )
+        except Sitting.DoesNotExist:
+            # No existing sitting found, proceed with create workflow
+            pass
+
+        # Use the serializer in update mode if existing sitting found, otherwise in create mode
+        if existing_sitting:
+            serializer = SittingSerializer(existing_sitting, data=request.data)
+        else:
+            serializer = SittingSerializer(data=request.data)
+
         if serializer.is_valid():
             try:
                 # convert speech_data to JSON string
@@ -165,22 +180,12 @@ class HansardView(APIView):
                 )
                 serializer.validated_data["cycle_id"] = cycle.cycle_id
 
-                # Check if a Sitting with the same filename already exists
-                existing_sitting = None
-                try:
-                    existing_sitting = Sitting.objects.get(
-                        filename=request.data.get("filename")
-                    )
-                    # Delete all speeches associated with this sitting
+                # If existing sitting found, delete all related speeches
+                if existing_sitting:
                     Speech.objects.filter(sitting=existing_sitting).delete()
-                    # Update the existing sitting with new data
-                    for attr, value in serializer.validated_data.items():
-                        setattr(existing_sitting, attr, value)
-                    sitting = existing_sitting
-                    sitting.save()
-                except Sitting.DoesNotExist:
-                    # No existing sitting found, create a new one
-                    sitting = serializer.save()
+
+                # Save sitting (either update or create)
+                sitting = serializer.save()
 
                 # Then create speech records if speech_data is provided
                 try:
