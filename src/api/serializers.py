@@ -33,7 +33,6 @@ class SittingSerializer(serializers.ModelSerializer):
             "filename",
             "has_dataset",
             "is_final",
-            "speech_data",
         ]
         read_only_fields = ["sitting_id"]
 
@@ -80,12 +79,14 @@ class AuthorHistorySerializer(serializers.ModelSerializer):
         queryset=Author.objects.all(), write_only=True
     )
     area_name = serializers.CharField(source="area.name", read_only=True, default=None)
+    new_author_id = serializers.ReadOnlyField(source="author.new_author_id")
 
     class Meta:
         model = AuthorHistory
         fields = [
             "record_id",
             "author",
+            "new_author_id",
             "party",
             "area",
             "area_name",
