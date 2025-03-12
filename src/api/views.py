@@ -167,7 +167,11 @@ class HansardView(APIView):
                 # convert speech_data to JSON string
                 speech_data = request.data.get("speech_data")
                 speeches_list = json.loads(speech_data)
-                # speech_data = _speeches_to_json(speeches_list)
+
+                # speech dataframe
+                df_speech = pd.DataFrame(speeches_list)
+                df_speech = df_speech[df_speech.is_annotation == False]
+
                 serializer.validated_data["speech_data"] = speech_data
 
                 # Get parliamentary cycle ID given house_types, and date that falls between start_date and end_date
@@ -191,20 +195,20 @@ class HansardView(APIView):
                 try:
                     # Prepare speech records
                     speech_records = []
-                    for idx, speech in enumerate(speeches_list):
+                    for idx, speech in df_speech.iterrows():
                         speech_records.append(
                             {
                                 "sitting_id": sitting.sitting_id,
-                                "index": idx,
-                                "speaker_id": speech.get("speaker_id"),
-                                "timestamp": speech.get("timestamp", ""),
-                                "speech": speech.get("speech", ""),
-                                "speech_tokens": speech.get("speech_tokens", []),
-                                "length": speech.get("length", 0),
-                                "level_1": speech.get("level_1", None),
-                                "level_2": speech.get("level_2", None),
-                                "level_3": speech.get("level_3", None),
-                                "is_annotation": speech.get("is_annotation", False),
+                                "index": speech["index"],
+                                "speaker_id": speech["author_id"],
+                                "timestamp": speech["timestamp"],
+                                "speech": speech["speech"],
+                                "speech_tokens": speech["speech_tokens"],
+                                "length": speech["length"],
+                                "level_1": speech["level_1"],
+                                "level_2": speech["level_2"],
+                                "level_3": speech["level_3"],
+                                "is_annotation": speech["is_annotation"],
                             }
                         )
 
