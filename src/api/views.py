@@ -221,7 +221,20 @@ class HansardView(APIView):
                     # Bulk create the speeches
                     speech_serializer = SpeechSerializer(data=speech_records, many=True)
                     if speech_serializer.is_valid():
-                        speech_serializer.save()
+                        created_speeches = speech_serializer.save()
+                        # Verify all expected records were created
+                        if len(created_speeches) != len(df_speech):
+                            return Response(
+                                {
+                                    "sitting": serializer.data,
+                                    "warning": f"Data integrity issue: {len(created_speeches)} speeches created but {len(df_speech)} expected",
+                                },
+                                status=status.HTTP_201_CREATED,
+                            )
+                        else:
+                            return Response(
+                                serializer.data, status=status.HTTP_201_CREATED
+                            )
                     else:
                         # If speech creation fails, still return success for sitting
                         # but include the speech errors in the response
@@ -794,19 +807,6 @@ class SpeechView(APIView):
     GET: Return a specific speech by ID.
     [May not be needed] POST: Create a new speech record (requires authentication).
     """
-
-    # def get(self, request):
-    #     speech_id = request.query_params.get("id")
-    #     if not speech_id:
-    #         return HttpResponseBadRequest("Speech ID is required.")
-
-    #     try:
-    #         speech = Speech.objects.get(speech_id=speech_id)
-    #     except Speech.DoesNotExist:
-    #         return HttpResponseNotFound("Speech not found.")
-
-    #     serializer = SpeechSerializer(speech)
-    #     return JsonResponse(serializer.data)
 
     def post(self, request):
         # only bulk creation is supported
