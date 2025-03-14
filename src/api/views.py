@@ -165,7 +165,6 @@ class HansardView(APIView):
 
         if serializer.is_valid():
             try:
-                # convert speech_data to JSON string
                 speech_data = request.data.get("speech_data")
                 speeches_list = json.loads(speech_data)
 
@@ -173,7 +172,6 @@ class HansardView(APIView):
                 speech_data_json = _speeches_to_json(speeches_list)
                 serializer.validated_data["speech_data"] = speech_data_json
 
-                # Get parliamentary cycle ID given house_types, and date that falls between start_date and end_date
                 cycle = ParliamentaryCycle.objects.get(
                     house=ParliamentaryCycle.get_integer_value(
                         request.data.get("house")
@@ -183,30 +181,71 @@ class HansardView(APIView):
                 )
                 serializer.validated_data["cycle_id"] = cycle.cycle_id
 
-                # If existing sitting found, delete all related speeches
                 if existing_sitting:
                     Speech.objects.filter(sitting=existing_sitting).delete()
 
-                # Save sitting (either update or create)
                 sitting = serializer.save()
 
-                # Then create speech records if speech_data is provided
                 try:
                     # Prepare speech records for speech searching
                     df_speech = pd.DataFrame(speeches_list)
                     df_speech = df_speech[df_speech.is_annotation == False]
 
+                    author_ids = [
+                        int(speaker)
+                        for speaker in df_speech["speaker"].dropna().unique()
+                    ]
+
+                    # Prefetch all relevant AuthorHistory records in a single query
+                    # Get records where sitting date is between start_date and end_date
+                    active_history_records = (
+                        AuthorHistory.objects.filter(
+                            author__new_author_id__in=author_ids,
+                            start_date__lte=sitting.date,
+                        )
+                        .filter(
+                            Q(end_date__gte=sitting.date) | Q(end_date__isnull=True)
+                        )
+                        .select_related("author")
+                    )
+
+                    # Create lookup {author_id: author_history_record_id}
+                    author_history_lookup = {}
+
+                    # Process records with end_dates (more specific)
+                    for record in active_history_records.filter(end_date__isnull=False):
+                        author_history_lookup[
+                            record.author.new_author_id
+                        ] = record.record_id
+
+                    # Then process records with null end_dates (current records)
+                    # Only add if author_id not already in the lookup
+                    for record in active_history_records.filter(end_date__isnull=True):
+                        if record.author.new_author_id not in author_history_lookup:
+                            author_history_lookup[
+                                record.author.new_author_id
+                            ] = record.record_id
+
+                    missing_authors = set(author_ids) - set(
+                        author_history_lookup.keys()
+                    )
+                    if missing_authors:
+                        logger.warning(
+                            f"No valid AuthorHistory records found for Author IDs: {missing_authors} on date {sitting.date}"
+                        )
+
                     speech_records = []
                     for idx, speech in df_speech.iterrows():
+                        author_history_id = None
+                        if pd.notna(speech["speaker"]):
+                            author_id = int(speech["speaker"])
+                            author_history_id = author_history_lookup.get(author_id)
+
                         speech_records.append(
                             {
                                 "sitting_id": sitting.sitting_id,
                                 "index": int(speech["index"]),
-                                "speaker_id": (
-                                    int(speech["speaker"])
-                                    if pd.notna(speech["speaker"])
-                                    else None
-                                ),
+                                "speaker_id": author_history_id,
                                 "timestamp": speech["timestamp"],
                                 "speech": speech["speech"],
                                 "speech_tokens": speech["speech_tokens"],
