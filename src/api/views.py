@@ -170,7 +170,7 @@ class HansardView(APIView):
 
                 # Convert and serialize speeches to nested JSON format for frontend catalogue
                 speech_data_json = _speeches_to_json(speeches_list)
-                serializer.validated_data["speech_data"] = speech_data_json
+                serializer.validated_data["speech_data"] = json.dumps(speech_data_json)
 
                 cycle = ParliamentaryCycle.objects.get(
                     house=ParliamentaryCycle.get_integer_value(
