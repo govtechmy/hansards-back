@@ -591,7 +591,7 @@ class CatalogueView(View):
         house_int = ParliamentaryCycle.get_integer_value(house_type)
 
         # Filter parameters (optional)
-        term_filter = request.GET.get("term", 15)
+        term_filter = int(request.GET.get("term", 15))
 
         # For dropdown menu
         is_dropdown = request.GET.get("dropdown", None)
