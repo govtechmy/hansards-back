@@ -556,6 +556,7 @@ class AutocompleteView(APIView):
     """
     API endpoint for search autocomplete functionality.
     Returns keyword suggestions based on actual speech content.
+    Supports multi-word queries using + (AND) operator for FTS.
     Only filters by house for optimal performance/relevance balance.
     """
 
@@ -579,14 +580,20 @@ class AutocompleteView(APIView):
 
         # Simple house filtering only
         house_int = ParliamentaryCycle.get_integer_value(house)
-        # filters = Q(sitting__cycle__house=house_int)
 
         suggestions = []
 
         try:
-            # Primary Strategy: Fast prefix matching (most important)
+            # Multi-word support: split and join with + for FTS
+            words = [w for w in autocomplete_query.split() if w]
+            if len(words) > 1:
+                # For "Batu Puteh" -> "Batu + Puteh"
+                fts_query = " + ".join(words)
+            else:
+                fts_query = autocomplete_query
+
             prefix_suggestions = self._get_prefix_suggestions(
-                autocomplete_query, house_int, max_suggestions
+                autocomplete_query, house_int, max_suggestions, fts_query
             )
             suggestions.extend(prefix_suggestions)
 
@@ -618,12 +625,20 @@ class AutocompleteView(APIView):
 
         return JsonResponse(result)
 
-    def _get_prefix_suggestions(self, query, house_int, limit):
-        """Fast prefix matching using the indexed speech_vector field with PostgreSQL FTS"""
+    def _get_prefix_suggestions(self, query, house_int, limit, fts_query=None):
+        """
+        Fast prefix matching using the indexed speech_vector field with PostgreSQL FTS.
+        Supports multi-word queries using + (AND) operator.
+        """
         from django.db.models import Q, F
         from django.contrib.postgres.search import SearchQuery, SearchRank
 
-        search_query = SearchQuery(query)
+        # Use fts_query if provided (for multi-word), else fallback to query
+        if fts_query is None:
+            fts_query = query
+
+        # Try exact FTS match first (multi-word AND if + present)
+        search_query = SearchQuery(fts_query, search_type="plain", config="english")
 
         speeches = (
             Speech.objects.filter(
@@ -631,49 +646,59 @@ class AutocompleteView(APIView):
                 is_annotation=False,
                 speech_vector=search_query,
             )
-            # .annotate(rank=SearchRank(F("speech_vector"), search_query))
-            # .order_by("-rank")
             .values_list("speech", flat=True)[:100]
-        )  # Get most relevant results first
+        )
 
-        # If no results with exact search, try prefix search using raw query
+        # If no results, try prefix search using raw query with :* for each word
         if not speeches:
-            # Use prefix search with :* operator for word prefix matching
-            prefix_query = SearchQuery(
-                f"{query}:*", search_type="raw", config="english"
-            )
+            # For multi-word, build raw query: "batu:* & puteh:*"
+            words = [w for w in query.split() if w]
+            if words:
+                raw_query = " & ".join(f"{w}:*" for w in words)
+            else:
+                raw_query = f"{query}:*"
+            prefix_query = SearchQuery(raw_query, search_type="raw", config="english")
             speeches = (
                 Speech.objects.filter(
                     sitting__cycle__house=house_int,
                     is_annotation=False,
                     speech_vector=prefix_query,
                 )
-                # .annotate(rank=SearchRank(F("speech_vector"), prefix_query))
-                # .order_by("-rank")
                 .values_list("speech", flat=True)[:100]
             )
 
-        # Extract words from speeches in Python (fast for small datasets)
-        words = set()
-        query_lower = query.lower()
+        # Extract words/phrases from speeches
+        words_set = set()
+        query_words = [w for w in query.lower().split() if w]
+        min_word_len = 2
 
         for speech in speeches:
             if not speech:
                 continue
-            # Split speech into words and find ones starting with query
-            speech_words = speech.lower().split()
+            # For multi-word, look for phrases as well as individual words
+            speech_lower = speech.lower()
+            # Add phrase suggestion if all words appear in order
+            if len(query_words) > 1:
+                phrase = " ".join(query_words)
+                if phrase in speech_lower and len(words_set) < limit * 3:
+                    words_set.add(phrase)
+            # Add individual word suggestions
+            speech_words = speech_lower.split()
             for word in speech_words:
-                # Clean word (remove punctuation)
                 clean_word = "".join(c for c in word if c.isalpha())
-                if (
-                    len(clean_word) > 2
-                    and clean_word.startswith(query_lower)
-                    and len(words) < limit * 3
-                ):  # Collect more than needed
-                    words.add(clean_word)
+                for qword in query_words:
+                    if (
+                        len(clean_word) > min_word_len
+                        and clean_word.startswith(qword)
+                        and len(words_set) < limit * 3
+                    ):
+                        words_set.add(clean_word)
 
-        # Return sorted list
-        return sorted(list(words))[:limit]
+        # Return sorted list, phrase suggestions first if present
+        sorted_suggestions = sorted(
+            words_set, key=lambda w: (0 if w in [" ".join(query_words)] else 1, w)
+        )
+        return sorted_suggestions[:limit]
 
 
 class CatalogueView(View):
