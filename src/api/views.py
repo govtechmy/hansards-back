@@ -731,7 +731,8 @@ class CatalogueView(View):
                                     "filename": "<filename>",
                                     "download_count": <download_count>,
                                     "view_count": <view_count>,
-                                    "cite_count": <cite_count>
+                                    "cite_count": <cite_count>,
+                                    "is_final": <is_final>
                                 },
                                 ...
                             ]
@@ -838,8 +839,8 @@ class CatalogueView(View):
                     "sitting_id": sitting.sitting_id,
                     "date": sitting.date,
                     "filename": sitting.filename,
+                    "is_final": sitting.is_final,
                     # "has_dataset": sitting.has_dataset,
-                    # "is_final": sitting.is_final,
                 }
 
                 cycle_map[term][session][meeting]["sitting_list"].append(sitting_data)
