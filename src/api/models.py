@@ -27,10 +27,16 @@ class ParliamentaryCycle(models.Model):
         "kamar-khas": 2,
     }
 
+    HOUSE_CHOICES = [
+        (0, "dewan-rakyat"),
+        (1, "dewan-negara"),
+        (2, "kamar-khas"),
+    ]
+
     cycle_id = models.AutoField(primary_key=True)
     start_date = models.DateField()
     end_date = models.DateField()
-    house = models.IntegerField(choices=list(HOUSE_TYPES.items()))
+    house = models.IntegerField(choices=HOUSE_CHOICES)
     term = models.IntegerField()
     session = models.IntegerField()
     meeting = models.IntegerField()
