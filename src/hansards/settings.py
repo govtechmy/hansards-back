@@ -34,6 +34,15 @@ class SettingsFromEnvironment(BaseSettings):
     ALLOWED_HOSTS: str
     # ELASTICACHE_ENDPOINT: str
     CSRF_TRUSTED_ORIGINS: str
+    
+    # OpenAI Configuration
+    OPENAI_API_KEY: str = ""
+    OPENAI_BASE_URL: str = "https://api.openai.com/v1"
+    OPENAI_MODEL: str = "gpt-4o-mini"
+    OPENAI_MAX_TOKENS: int = 2000
+    OPENAI_CHUNK_SIZE: int = 6000
+    OPENAI_CHUNK_OVERLAP: int = 500
+    OPENAI_MAX_CHUNKS: int = 10
 
     @property
     def allowed_hosts_list(self) -> list[str]:
@@ -48,10 +57,20 @@ class SettingsFromEnvironment(BaseSettings):
 
         env_file = str(BASE_DIR / ".env")
         case_sensitive = True
+        extra = "allow"  # Allow extra fields for OpenAI and other optional configs
 
 
 config = SettingsFromEnvironment()
 os.environ["DATABASE_URL"] = str(config.DATABASE_URL)
+
+# Set OpenAI environment variables for os.getenv() access
+os.environ["OPENAI_API_KEY"] = config.OPENAI_API_KEY
+os.environ["OPENAI_BASE_URL"] = config.OPENAI_BASE_URL
+os.environ["OPENAI_MODEL"] = config.OPENAI_MODEL
+os.environ["OPENAI_MAX_TOKENS"] = str(config.OPENAI_MAX_TOKENS)
+os.environ["OPENAI_CHUNK_SIZE"] = str(config.OPENAI_CHUNK_SIZE)
+os.environ["OPENAI_CHUNK_OVERLAP"] = str(config.OPENAI_CHUNK_OVERLAP)
+os.environ["OPENAI_MAX_CHUNKS"] = str(config.OPENAI_MAX_CHUNKS)
 
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/4.2/howto/deployment/checklist/
@@ -64,6 +83,15 @@ DEBUG = config.DEBUG
 
 ALLOWED_HOSTS = config.allowed_hosts_list
 CSRF_TRUSTED_ORIGINS = config.csrf_trusted_origins_list
+
+# OpenAI Configuration
+OPENAI_API_KEY = config.OPENAI_API_KEY
+OPENAI_BASE_URL = config.OPENAI_BASE_URL
+OPENAI_MODEL = config.OPENAI_MODEL
+OPENAI_MAX_TOKENS = config.OPENAI_MAX_TOKENS
+OPENAI_CHUNK_SIZE = config.OPENAI_CHUNK_SIZE
+OPENAI_CHUNK_OVERLAP = config.OPENAI_CHUNK_OVERLAP
+OPENAI_MAX_CHUNKS = config.OPENAI_MAX_CHUNKS
 
 CORS_ORIGIN_ALLOW_ALL = True
 

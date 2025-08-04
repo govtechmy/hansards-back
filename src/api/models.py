@@ -59,6 +59,23 @@ class Sitting(models.Model):
     has_dataset = models.BooleanField(default=False)  # not used
     is_final = models.BooleanField(default=False)  # not used
     speech_data = models.TextField(default="[]")  # TODO: remove null=True
+    
+    # AI Summarization fields
+    summary_en = models.TextField(null=True, blank=True, help_text="AI-generated summary in English")
+    summary_bm = models.TextField(null=True, blank=True, help_text="AI-generated summary in Bahasa Malaysia")
+    summary_generated_at = models.DateTimeField(null=True, blank=True, help_text="Timestamp when summary was generated")
+    summary_status = models.CharField(
+        max_length=20, 
+        default="pending", 
+        choices=[
+            ("pending", "Pending"),
+            ("processing", "Processing"),
+            ("completed", "Completed"),
+            ("failed", "Failed")
+        ],
+        help_text="Status of summary generation"
+    )
+    summary_error = models.TextField(null=True, blank=True, help_text="Error message if summary generation failed")
 
     class Meta:
         db_table = "api_sitting"

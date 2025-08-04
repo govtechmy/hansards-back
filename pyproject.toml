@@ -1,35 +1,57 @@
 [project]
 name = "hansards-back"
-version = "1.0"
+version = "0.1.0"
+description = "Digital Parliament Hansard Backend"
+readme = "README.md"
+requires-python = ">=3.11"
+license = {text = "MIT"}
+authors = [
+    {name = "GovTech Malaysia", email = "support@mydigital.gov.my"},
+]
+keywords = ["parliament", "hansard", "malaysia", "government"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+]
 dependencies = [
-    "django",
-    "pandas",
-    "gunicorn",
-    "pydantic",
-    "pydantic_settings",
-    "python-dotenv",
-    "dj_database_url",
-    "psycopg2-binary",
-    "djangorestframework",
-    "django-extensions",
-    "django-redis",
-    "scikit-learn",
-    "django-cors-headers",
-    "django-postgres-copy",
-    "pymemcache",
+    "django>=5.1.4",
+    "djangorestframework>=3.15.2",
+    "django-cors-headers>=4.6.0",
+    "django-extensions>=3.2.3",
+    "django-postgres-copy>=2.7.6",
+    "django-redis>=5.4.0",
+    "pymemcache>=4.0.0",
+    "psycopg2-binary>=2.9.10",
+    "dj-database-url>=2.3.0",
+    "pydantic>=2.10.3",
+    "pydantic-settings>=2.6.1",
+    "python-dotenv>=1.0.1",
+    "pandas>=2.2.3",
+    "scikit-learn>=1.6.0",
+    "gunicorn>=23.0.0",
+    "openai>=1.51.0",
 ]
 
 [project.optional-dependencies]
 dev = [
-    "pytest",
-    "jupyter",
-    "notebook==6.5.4",
-    "matplotlib",
-    "pyarrow",
-    "locust",
-    "pre-commit",
-    "black",
-    "ipython",
-    "traitlets==5.9.0",
-    "django-bulk-load",
+    "pip-tools>=7.3.0",
+    "black>=23.7.0",
+    "isort>=5.12.0",
+    "flake8>=6.0.0",
+    "pre-commit>=3.3.3",
 ]
+
+[build-system]
+requires = ["setuptools>=61.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[tool.black]
+line-length = 88
+target-version = ['py311']
+
+[tool.isort]
+profile = "black"
+line_length = 88
