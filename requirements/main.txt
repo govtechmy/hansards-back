@@ -39,6 +39,8 @@ numpy==2.2.0
     #   pandas
     #   scikit-learn
     #   scipy
+openai==1.51.0
+    # via hansards-back (pyproject.toml)
 packaging==24.2
     # via gunicorn
 pandas==2.2.3
@@ -59,7 +61,7 @@ python-dateutil==2.9.0.post0
     # via pandas
 python-dotenv==1.0.1
     # via
-    #   hansards-back (pyproject.toml)
+    #   python-dotenv
     #   pydantic-settings
 pytz==2024.2
     # via pandas

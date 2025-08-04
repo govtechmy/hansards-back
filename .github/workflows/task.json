@@ -49,6 +49,34 @@
                 {
                     "name": "ALLOWED_HOSTS",
                     "valueFrom": "/hansards-back/staging/ALLOWED_HOSTS"
+                },
+                {
+                    "name": "OPENAI_API_KEY",
+                    "valueFrom": "/hansards-back/staging/OPENAI_API_KEY"
+                },
+                {
+                    "name": "OPENAI_BASE_URL",
+                    "valueFrom": "/hansards-back/staging/OPENAI_BASE_URL"
+                },
+                {
+                    "name": "OPENAI_MODEL",
+                    "valueFrom": "/hansards-back/staging/OPENAI_MODEL"
+                },
+                {
+                    "name": "OPENAI_MAX_TOKENS",
+                    "valueFrom": "/hansards-back/staging/OPENAI_MAX_TOKENS"
+                },
+                {
+                    "name": "OPENAI_CHUNK_SIZE",
+                    "valueFrom": "/hansards-back/staging/OPENAI_CHUNK_SIZE"
+                },
+                {
+                    "name": "OPENAI_CHUNK_OVERLAP",
+                    "valueFrom": "/hansards-back/staging/OPENAI_CHUNK_OVERLAP"
+                },
+                {
+                    "name": "OPENAI_MAX_CHUNKS",
+                    "valueFrom": "/hansards-back/staging/OPENAI_MAX_CHUNKS"
                 }
             ],
             "ulimits": [],
